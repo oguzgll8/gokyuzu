@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Gökyüzü — release build → build/Gokyuzu.app (ad-hoc signed).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+# On some Command Line Tools installs the default SDK is newer than the compiler; pin a matching one if present.
+PINNED_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk"
+if [[ -z "${SDKROOT:-}" && -d "$PINNED_SDK" ]]; then export SDKROOT="$PINNED_SDK"; fi
+
+VERSION="1.0"
+BUILD_NUMBER="1"
+APP="$ROOT/build/Gokyuzu.app"
+
+# Compile with swiftc directly (SwiftPM in some Command Line Tools installs is broken),
+# once per architecture, then merge into one universal binary (Apple Silicon + Intel).
+mkdir -p "$ROOT/build"
+SOURCES=()
+while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$ROOT/Sources/Gokyuzu" -name '*.swift' | sort)
+for arch in arm64 x86_64; do
+    echo "▸ swiftc ($arch)"
+    swiftc -O -swift-version 5 -module-name Gokyuzu -target "$arch-apple-macos14.0" \
+        "${SOURCES[@]}" -o "$ROOT/build/Gokyuzu-$arch"
+done
+BIN="$ROOT/build/Gokyuzu"
+lipo -create "$ROOT/build/Gokyuzu-arm64" "$ROOT/build/Gokyuzu-x86_64" -output "$BIN"
+rm -f "$ROOT/build/Gokyuzu-arm64" "$ROOT/build/Gokyuzu-x86_64"
+
+echo "▸ Paket: $APP"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/Gokyuzu"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.gokyuzu.app</string>
+    <key>CFBundleName</key>
+    <string>Gokyuzu</string>
+    <key>CFBundleDisplayName</key>
+    <string>Gökyüzü</string>
+    <key>CFBundleExecutable</key>
+    <string>Gokyuzu</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${VERSION}</string>
+    <key>CFBundleVersion</key>
+    <string>${BUILD_NUMBER}</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>tr</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.lifestyle</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Gökyüzü, güneşi ve yıldızları bulunduğun yere göre doğru konumda göstermek için konumunu kullanır. Konum yalnız bu cihazda kalır.</string>
+    <key>NSLocationUsageDescription</key>
+    <string>Gökyüzü, güneşi ve yıldızları bulunduğun yere göre doğru konumda göstermek için konumunu kullanır. Konum yalnız bu cihazda kalır.</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Gökyüzü</string>
+</dict>
+</plist>
+PLIST
+plutil -lint "$APP/Contents/Info.plist" >/dev/null
+
+echo "▸ Simge"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+"$BIN" --render-icon "$TMP/icon-1024.png" >/dev/null
+ICONSET="$TMP/AppIcon.iconset"
+mkdir -p "$ICONSET"
+for size in 16 32 128 256 512; do
+    double=$((size * 2))
+    sips -z "$size" "$size" "$TMP/icon-1024.png" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+    sips -z "$double" "$double" "$TMP/icon-1024.png" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
+echo "▸ İmza (ad-hoc)"
+codesign --force --deep -s - "$APP"
+codesign --verify --deep "$APP"
+
+echo "✓ Hazır: $APP"

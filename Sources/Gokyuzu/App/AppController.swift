@@ -1,0 +1,252 @@
+// Gökyüzü — application controller: wires settings, clock, windows, menu bar, audio, wallpaper sync.
+
+import AppKit
+import SwiftUI
+import Combine
+
+final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    let settings = SettingsStore()
+    let power = PowerMonitor()
+    let locator = LocationService()
+    let loginItem = LoginItem()
+    let windows = DesktopWindowManager()
+    let sound = AmbientSound()
+    let weather = WeatherService()
+    lazy var clock = SkyClock(location: settings.location)
+    lazy var wallpaper = WallpaperSync { [weak self] in
+        guard let self else { return nil }
+        var snap = Astronomy.snapshot(date: Date(), location: self.settings.location)
+        snap.weather = self.settings.render.showWeather ? self.weather.usable : nil
+        return (snap, self.effectiveSettings)
+    }
+
+    private var statusItem: NSStatusItem!
+    private let popover = NSPopover()
+    private var bag: Set<AnyCancellable> = []
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var screensAsleep = false
+    private var sessionInactive = false
+    private var screenLocked = false
+    private var lastSymbol = ""
+    private var pendingSettingsPush = false
+
+    /// Settings as the renderer should see them (battery saver applied).
+    var effectiveSettings: RenderSettings {
+        var s = settings.render
+        if settings.batterySaver && power.shouldSavePower { s.lowPower = true }
+        return s
+    }
+
+    // MARK: Lifecycle
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+
+        windows.panorama = settings.panorama
+        windows.disabledScreens = settings.disabledScreens
+        windows.onVisibilityChange = { [weak self] in
+            guard let self, !self.windows.allPaused else { return }
+            self.clock.refresh()
+        }
+        windows.rebuild()
+
+        clock.isIdle = { [weak self] in
+            guard let self else { return true }
+            return self.windows.allPaused && !self.popover.isShown && !self.sound.enabled
+        }
+        clock.onSnapshot = { [weak self] snap in self?.apply(snapshot: snap) }
+
+        setupStatusItem()
+        setupPopover()
+        observeSettings()
+        observeSystem()
+
+        locator.onAutoLocation = { [weak self] loc in
+            guard let self, self.settings.autoLocation else { return }
+            self.settings.location = loc
+        }
+        if settings.autoLocation { locator.setAutomatic(true) }
+
+        sound.setVolume(settings.soundVolume)
+        sound.setEnabled(settings.soundEnabled)
+
+        if settings.wallpaperSync { wallpaper.start() } else { wallpaper.restoreLeftovers() }
+
+        weather.onChange = { [weak self] in self?.schedulePush() }
+        if settings.render.showWeather { weather.start(location: settings.location) }
+
+        clock.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if wallpaper.isActive { wallpaper.stop() }
+        sound.shutdown()
+        windows.closeAll()
+    }
+
+    // MARK: Snapshot fan-out
+
+    private func apply(snapshot raw: SkySnapshot) {
+        var snapshot = raw
+        snapshot.weather = settings.render.showWeather ? weather.usable : nil
+        windows.push(snapshot: snapshot, settings: effectiveSettings)
+        sound.update(sunAltitudeDeg: snapshot.sun.altitude * 180 / .pi, horizon: settings.render.horizon)
+        updateStatusIcon(snapshot)
+    }
+
+    // MARK: Menu bar
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(togglePopover(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.imagePosition = .imageOnly
+            button.image = Self.statusImage("sun.max.fill")
+        }
+    }
+
+    private static func statusImage(_ name: String) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Gökyüzü")?.withSymbolConfiguration(config)
+        img?.isTemplate = true
+        return img
+    }
+
+    private func updateStatusIcon(_ snap: SkySnapshot) {
+        // At night the icon shows the real Moon phase.
+        let symbol = snap.phase == .night
+            ? SkyText.moonPhaseSymbol(snap.moon.phase)
+            : SkyText.phaseSymbol(snap.phase, isMorning: snap.isMorning)
+        let alt = snap.sun.altitude * 180 / .pi
+        let tip = "Gökyüzü — " + SkyText.phaseName(snap.phase, isMorning: snap.isMorning, sunAltitudeDeg: alt)
+        guard let button = statusItem?.button else { return }
+        if symbol != lastSymbol {
+            lastSymbol = symbol
+            button.image = Self.statusImage(symbol)
+        }
+        if button.toolTip != tip { button.toolTip = tip }
+    }
+
+    private func setupPopover() {
+        let panel = MenuPanel(settings: settings, clock: clock, locator: locator, power: power, loginItem: loginItem)
+        let host = NSHostingController(rootView: panel)
+        host.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = host
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+    }
+
+    @objc private func togglePopover(_ sender: Any?) {
+        if popover.isShown {
+            popover.performClose(sender)
+            return
+        }
+        guard let button = statusItem.button else { return }
+        loginItem.refresh()
+        clock.refresh()
+        NSApp.activate()
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        // Leaving the panel ends a demo but keeps a deliberate preview until "Şimdi".
+        if clock.isDemo { clock.stopDemo(returnToNow: true) }
+    }
+
+    // MARK: Settings
+
+    private func observeSettings() {
+        settings.$render.dropFirst().removeDuplicates().sink { [weak self] _ in self?.schedulePush() }.store(in: &bag)
+        power.$onBattery.dropFirst().sink { [weak self] _ in self?.schedulePush() }.store(in: &bag)
+        power.$lowPowerMode.dropFirst().sink { [weak self] _ in self?.schedulePush() }.store(in: &bag)
+        settings.$batterySaver.dropFirst().sink { [weak self] _ in self?.schedulePush() }.store(in: &bag)
+
+        settings.$location.dropFirst().removeDuplicates().sink { [weak self] loc in
+            self?.clock.location = loc
+            self?.weather.locationChanged(loc)
+        }.store(in: &bag)
+
+        settings.$render.map(\.showWeather).dropFirst().removeDuplicates().sink { [weak self] on in
+            guard let self else { return }
+            DispatchQueue.main.async { on ? self.weather.start(location: self.settings.location) : self.weather.stop() }
+        }.store(in: &bag)
+
+        settings.$disabledScreens.dropFirst().removeDuplicates().sink { [weak self] set in
+            self?.windows.disabledScreens = set
+            self?.clock.refresh()
+        }.store(in: &bag)
+
+        settings.$panorama.dropFirst().sink { [weak self] on in self?.windows.panorama = on }.store(in: &bag)
+
+        settings.$autoLocation.dropFirst().removeDuplicates().sink { [weak self] on in
+            self?.locator.setAutomatic(on)
+        }.store(in: &bag)
+
+        settings.$soundEnabled.dropFirst().removeDuplicates().sink { [weak self] on in
+            guard let self else { return }
+            self.sound.setEnabled(on)
+            if on, let snap = self.clock.snapshot {
+                self.sound.update(sunAltitudeDeg: snap.sun.altitude * 180 / .pi, horizon: self.settings.render.horizon)
+            }
+        }.store(in: &bag)
+
+        settings.$soundVolume.dropFirst().sink { [weak self] v in self?.sound.setVolume(v) }.store(in: &bag)
+
+        settings.$wallpaperSync.dropFirst().removeDuplicates().sink { [weak self] on in
+            guard let self else { return }
+            // Defer one runloop turn so `effectiveSettings` sees the new value set.
+            DispatchQueue.main.async { on ? self.wallpaper.start() : self.wallpaper.stop() }
+        }.store(in: &bag)
+    }
+
+    /// @Published fires in willSet: re-read values on the next runloop turn, coalescing slider drags.
+    private func schedulePush() {
+        guard !pendingSettingsPush else { return }
+        pendingSettingsPush = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.pendingSettingsPush = false
+            if let snap = self.clock.snapshot { self.apply(snapshot: snap) }
+        }
+    }
+
+    // MARK: System events
+
+    private func observeSystem() {
+        let ws = NSWorkspace.shared.notificationCenter
+        func on(_ center: NotificationCenter, _ name: Notification.Name, _ block: @escaping () -> Void) {
+            workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in block() })
+        }
+        on(ws, NSWorkspace.screensDidSleepNotification) { [weak self] in self?.screensAsleep = true; self?.updateGlobalPause() }
+        on(ws, NSWorkspace.screensDidWakeNotification) { [weak self] in self?.screensAsleep = false; self?.updateGlobalPause() }
+        on(ws, NSWorkspace.sessionDidResignActiveNotification) { [weak self] in self?.sessionInactive = true; self?.updateGlobalPause() }
+        on(ws, NSWorkspace.sessionDidBecomeActiveNotification) { [weak self] in self?.sessionInactive = false; self?.updateGlobalPause() }
+        on(ws, NSWorkspace.didWakeNotification) { [weak self] in
+            self?.clock.refresh()
+            self?.wallpaper.update()
+            if self?.weather.isRunning == true { self?.weather.fetch() }
+            if self?.settings.autoLocation == true { self?.locator.requestOnce() }
+        }
+        on(ws, NSWorkspace.activeSpaceDidChangeNotification) { [weak self] in self?.windows.updatePause() }
+
+        let dist = DistributedNotificationCenter.default()
+        on(dist, Notification.Name("com.apple.screenIsLocked")) { [weak self] in self?.screenLocked = true; self?.updateGlobalPause() }
+        on(dist, Notification.Name("com.apple.screenIsUnlocked")) { [weak self] in self?.screenLocked = false; self?.updateGlobalPause() }
+
+        on(.default, NSApplication.didChangeScreenParametersNotification) { [weak self] in
+            guard let self else { return }
+            self.windows.rebuild()
+            self.wallpaper.screensChanged()
+            self.clock.refresh()
+        }
+    }
+
+    private func updateGlobalPause() {
+        windows.globallyPaused = screensAsleep || sessionInactive || screenLocked
+        if !windows.globallyPaused { clock.refresh() }
+    }
+}
