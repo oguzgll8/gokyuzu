@@ -9,8 +9,8 @@ cd "$ROOT"
 PINNED_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk"
 if [[ -z "${SDKROOT:-}" && -d "$PINNED_SDK" ]]; then export SDKROOT="$PINNED_SDK"; fi
 
-VERSION="1.0"
-BUILD_NUMBER="1"
+VERSION="1.1"
+BUILD_NUMBER="2"
 APP="$ROOT/build/Gokyuzu.app"
 
 # Compile with swiftc directly (SwiftPM in some Command Line Tools installs is broken),

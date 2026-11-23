@@ -2,6 +2,8 @@
 
 **Mac masaüstün için canlı gökyüzü.** Güneş bulunduğun yere, tarihe ve saate göre gerçek zamanlı ilerler. Şafak, altın saat, gün batımı ve mavi saat kendi renkleriyle gelir. Gece gerçek yıldız kataloğundan yıldızlar, evresiyle Ay, gezegenler ve Samanyolu çıkar. İstersen bulunduğun yerin anlık bulutları da gökyüzüne yansır. Ücretsiz ve açık kaynaktır, hesap ya da reklam yoktur.
 
+🎬 **Tanıtım videosu (35 sn):** [Gokyuzu-tanitim.mp4](../../releases/latest/download/Gokyuzu-tanitim.mp4)
+
 <p align="center">
   <img src="docs/gun-batimi.jpg" width="49%"> <img src="docs/gece.jpg" width="49%">
   <img src="docs/safak-deniz.jpg" width="49%"> <img src="docs/sehir-gece.jpg" width="49%">
@@ -15,7 +17,7 @@
    - **Sağ tık → Aç → Aç** de.
    - macOS 15 ve üstünde bu seçenek çıkmazsa: **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasının altında "Gokyuzu engellendi" satırındaki **Yine de Aç** düğmesine bas.
    - Ya da Terminal'de bir kez şunu çalıştır: `xattr -dr com.apple.quarantine /Applications/Gokyuzu.app`
-4. Menü çubuğunda bir güneş ya da ay simgesi belirir. Masaüstün artık gökyüzü.
+4. Menü çubuğunda bir güneş ya da ay simgesi belirir. Masaüstün artık gökyüzü. Paneli bu simgeye tıklayarak ya da uygulamayı Launchpad'den veya Spotlight'tan yeniden açarak getirebilirsin.
 
 Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalışır.
 
@@ -26,7 +28,7 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
 - **Menü çubuğu paneli:**
   - Günün güneş eğrisi var. Güneşi sürükleyerek başka bir saati önizleyebilirsin.
   - **Şimdi** düğmesi gerçek zamana döner, **Günü oynat** bütün günü bir dakikada gösterir.
-  - Tarih seçiciyle başka bir güne geçebilir, **Özel günler** menüsünden gündönümlerine ve ekinokslara atlayabilirsin.
+  - Takvim düğmesiyle başka bir güne geçebilir, gündönümlerine ve ekinokslara tek tıkla atlayabilirsin.
   - Sıradaki olaya kalan süre, gün uzunluğu, Ay evresi ve aydınlanma oranı görünür.
   - Simge günün evresine göre değişir; gece Ay'ın evresini gösterir.
 - **Görünüm:** Dört tema (Doğal, Pastel, Canlı, Sade), beş ufuk (Yok, Tepeler, Dağlar, Deniz, Şehir), güneş parıltısı, yıldız parlaklığı ve gece karartma ayarı.

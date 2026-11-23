@@ -5,6 +5,9 @@ import SwiftUI
 import Combine
 
 final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    /// Posted by a second launch (Finder, Launchpad, Spotlight) so the running copy opens its panel.
+    static let showPanelNotification = Notification.Name("com.gokyuzu.app.showPanel")
+
     let settings = SettingsStore()
     let power = PowerMonitor()
     let locator = LocationService()
@@ -78,6 +81,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         clock.start()
     }
 
+    /// Clicking the app again in Finder / Launchpad / Dock opens the panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPopover()
+        return false
+    }
+
+    func showPopover() {
+        guard !popover.isShown else { return }
+        togglePopover(nil)
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         if wallpaper.isActive { wallpaper.stop() }
         sound.shutdown()
@@ -133,6 +147,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let panel = MenuPanel(settings: settings, clock: clock, locator: locator, power: power, loginItem: loginItem)
         let host = NSHostingController(rootView: panel)
         host.sizingOptions = [.preferredContentSize]
+        // Without this the hosted view gets a top safe-area inset in the popover and the header is clipped.
+        host.safeAreaRegions = []
         popover.contentViewController = host
         popover.behavior = .transient
         popover.animates = true
@@ -234,6 +250,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         on(ws, NSWorkspace.activeSpaceDidChangeNotification) { [weak self] in self?.windows.updatePause() }
 
         let dist = DistributedNotificationCenter.default()
+        on(dist, Self.showPanelNotification) { [weak self] in self?.showPopover() }
         on(dist, Notification.Name("com.apple.screenIsLocked")) { [weak self] in self?.screenLocked = true; self?.updateGlobalPause() }
         on(dist, Notification.Name("com.apple.screenIsUnlocked")) { [weak self] in self?.screenLocked = false; self?.updateGlobalPause() }
 

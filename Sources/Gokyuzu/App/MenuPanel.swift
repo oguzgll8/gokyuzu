@@ -17,12 +17,13 @@ struct MenuPanel: View {
 
     @State private var tab: Tab = .appearance
     @State private var query = ""
+    @State private var showCalendar = false
 
     private var tz: TimeZone { settings.location.timeZone }
     private var sunAlt: Double { (clock.snapshot?.sun.altitude ?? 0) * 180 / .pi }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             header
             timelineSection
             infoRow
@@ -138,29 +139,47 @@ struct MenuPanel: View {
                           systemImage: clock.isDemo ? "pause.fill" : "play.fill")
                         .frame(maxWidth: .infinity)
                 }
+
+                Button {
+                    showCalendar.toggle()
+                } label: {
+                    Image(systemName: "calendar")
+                }
+                .help("Başka bir gün")
+                .popover(isPresented: $showCalendar, arrowEdge: .bottom) { calendarPopover }
             }
             .controlSize(.regular)
             .buttonStyle(.bordered)
-
-            HStack(spacing: 8) {
-                DatePicker("", selection: dateBinding, displayedComponents: .date)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .environment(\.timeZone, tz)
-                Spacer(minLength: 0)
-                Menu {
-                    Button("İlkbahar ekinoksu (20 Mart)") { jump(month: 3, day: 20) }
-                    Button("Yaz gündönümü (21 Haziran)") { jump(month: 6, day: 21) }
-                    Button("Sonbahar ekinoksu (23 Eylül)") { jump(month: 9, day: 23) }
-                    Button("Kış gündönümü (21 Aralık)") { jump(month: 12, day: 21) }
-                } label: {
-                    Label("Özel günler", systemImage: "calendar")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-            }
-            .font(.system(size: 12))
         }
+    }
+
+    /// Calendar + special days, opened from the small calendar button (keeps the panel short).
+    private var calendarPopover: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            DatePicker("", selection: dateBinding, displayedComponents: .date)
+                .labelsHidden()
+                .datePickerStyle(.graphical)
+                .environment(\.timeZone, tz)
+            Divider()
+            Text("Özel günler").font(.caption).foregroundStyle(.secondary)
+            ForEach([("İlkbahar ekinoksu", 3, 20, "20 Mart"), ("Yaz gündönümü", 6, 21, "21 Haziran"),
+                     ("Sonbahar ekinoksu", 9, 23, "23 Eylül"), ("Kış gündönümü", 12, 21, "21 Aralık")], id: \.0) { item in
+                Button {
+                    jump(month: item.1, day: item.2)
+                } label: {
+                    HStack {
+                        Text(item.0)
+                        Spacer()
+                        Text(item.3).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .font(.system(size: 12))
+        .padding(14)
+        .frame(width: 250)
     }
 
     /// Picking a date keeps the shown time of day.

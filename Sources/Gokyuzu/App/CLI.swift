@@ -22,6 +22,9 @@ enum CLI {
         if let path = value(after: "--render-png", in: args) {
             return renderPNG(path: path, args: args)
         }
+        if let dir = value(after: "--render-sequence", in: args) {
+            return renderSequence(dir: dir, args: args)
+        }
         if args.contains("--render-png") {
             fputs("--render-png için dosya yolu gerekli.\n\(usage())\n", stderr)
             return 2
@@ -43,7 +46,7 @@ enum CLI {
 
     // MARK: --render-png
 
-    private static func renderPNG(path: String, args: [String]) -> Int32 {
+    private static func renderPNG(path: String, args: [String], quiet: Bool = false) -> Int32 {
         let location = SettingsStore.storedLocation()
         var date = Date()
         if let s = value(after: "--date", in: args) {
@@ -86,7 +89,35 @@ enum CLI {
             fputs("PNG yazılamadı: \(url.path)\n", stderr)
             return 1
         }
-        print("\(url.path) · \(Int(w))×\(Int(h)) · \(location.name) · \(ISO8601DateFormatter().string(from: date))")
+        if !quiet { print("\(url.path) · \(Int(w))×\(Int(h)) · \(location.name) · \(ISO8601DateFormatter().string(from: date))") }
+        return 0
+    }
+
+    // MARK: --render-sequence (time-lapse frames for videos)
+
+    /// `--render-sequence <dir> --from <ISO> --to <ISO> --frames N [--width W --height H]` plus the
+    /// same preview overrides as --render-png (theme, horizon, clouds…). Writes <dir>/f00000.png …
+    private static func renderSequence(dir: String, args: [String]) -> Int32 {
+        let tz = SettingsStore.storedLocation().timeZone
+        guard let fromS = value(after: "--from", in: args), let toS = value(after: "--to", in: args),
+              let from = parseDate(fromS, tz: tz), let to = parseDate(toS, tz: tz),
+              let n = value(after: "--frames", in: args).flatMap(Int.init), n >= 1 else {
+            fputs("--render-sequence için --from, --to ve --frames gerekli.\n", stderr)
+            return 2
+        }
+        let out = (dir as NSString).expandingTildeInPath
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        for i in 0..<n {
+            let t = n == 1 ? 0 : Double(i) / Double(n - 1)
+            let date = from.addingTimeInterval(t * to.timeIntervalSince(from))
+            var frameArgs = args.filter { $0 != "--render-sequence" }
+            if let k = frameArgs.firstIndex(of: "--date") { frameArgs.removeSubrange(k...min(k + 1, frameArgs.count - 1)) }
+            frameArgs += ["--date", ISO8601DateFormatter().string(from: date)]
+            let path = (out as NSString).appendingPathComponent(String(format: "f%05d.png", i))
+            let code = autoreleasepool { renderPNG(path: path, args: frameArgs, quiet: true) }
+            if code != 0 { return code }
+        }
+        print("\(n) kare → \(out)")
         return 0
     }
 

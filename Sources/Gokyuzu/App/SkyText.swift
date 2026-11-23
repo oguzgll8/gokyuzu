@@ -81,7 +81,7 @@ enum SkyText {
     }
 
     static func dayTitle(_ date: Date, tz: TimeZone) -> String {
-        formatter("dMMMMEEEE", tz: tz).string(from: date)
+        formatter("dMMMMEEE", tz: tz).string(from: date)
     }
 }
 

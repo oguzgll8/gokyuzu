@@ -6,10 +6,12 @@ if let code = CLI.run(CommandLine.arguments) {
     exit(code)
 }
 
-// Single instance: a second launch just quits.
+// Single instance: a second launch asks the running copy to open its panel, then quits.
 if let id = Bundle.main.bundleIdentifier,
    NSRunningApplication.runningApplications(withBundleIdentifier: id)
     .contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
+    DistributedNotificationCenter.default().postNotificationName(AppController.showPanelNotification,
+                                                                 object: nil, userInfo: nil, deliverImmediately: true)
     exit(0)
 }
 
