@@ -68,9 +68,11 @@ enum CLI {
         var snapshot = Astronomy.snapshot(date: date, location: location)
         var settings = SettingsStore.storedRender()
         // Preview overrides: --theme natural|pastel|vivid|mono, --horizon none|hills|mountains|sea|city,
-        // --clouds low,mid,high[,rain mm/h] (0…1 each), --snow, --fog
+        // --clouds low,mid,high[,rain mm/h] (0…1 each), --snow, --fog, --depth 0…1, --decor
         if let t = value(after: "--theme", in: args).flatMap(SkyTheme.init(rawValue:)) { settings.theme = t }
         if let hz = value(after: "--horizon", in: args).flatMap(HorizonStyle.init(rawValue:)) { settings.horizon = hz }
+        if let d = value(after: "--depth", in: args).flatMap(Double.init) { settings.dayDepth = d }   // 0…1
+        if args.contains("--decor") { settings.decorClouds = true }
         if let c = value(after: "--clouds", in: args) {
             let v = c.split(separator: ",").compactMap { Double($0) }
             let low = v.count > 0 ? v[0] : 0, mid = v.count > 1 ? v[1] : 0, high = v.count > 2 ? v[2] : 0

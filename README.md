@@ -32,6 +32,9 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
   - Sıradaki olaya kalan süre, gün uzunluğu, Ay evresi ve aydınlanma oranı görünür.
   - Simge günün evresine göre değişir; gece Ay'ın evresini gösterir.
 - **Görünüm:** Dört tema (Doğal, Pastel, Canlı, Sade), beş ufuk (Yok, Tepeler, Dağlar, Deniz, Şehir), güneş parıltısı, yıldız parlaklığı ve gece karartma ayarı.
+- **Gündüz tonu:** Gündüz gökyüzünü koyu, derin bir maviye çeker. Tepesi daha koyudur, kenarları hafifçe kararır, güneş parlak kalır. Gün batımına doğru etkisi kendiliğinden azalır, akşam renkleri bozulmaz.
+- **Süs bulutları:** Hava açıkken bile gökyüzüne ince, yavaş kayan yüksek bulutlar ekler. Gün batımında pembeleşir, gece kaybolur.
+- **Karanlık mod:** Bu seçenek açıkken Mac karanlık moddaysa gündüz tonu kendiliğinden koyulaşır.
 - **Ortam sesi:** Gündüz rüzgâr, gece cırcır böcekleri, deniz ufkunda dalgalar. Sesler uygulama içinde üretilir, ses dosyası yoktur.
 - **Birden çok ekran:** Ekranlar tek bir kesintisiz panorama olarak gösterilebilir. Her ekran ayrı ayrı açılıp kapatılabilir.
 - **Kilit ekranı (isteğe bağlı):** Gerçek duvar kâğıdını 10 dakikada bir gökyüzüyle eşitler. Kapatınca ya da uygulamadan çıkınca eski duvar kâğıdın geri gelir.

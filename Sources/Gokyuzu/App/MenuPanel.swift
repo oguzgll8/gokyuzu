@@ -23,7 +23,7 @@ struct MenuPanel: View {
     private var sunAlt: Double { (clock.snapshot?.sun.altitude ?? 0) * 180 / .pi }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             header
             timelineSection
             infoRow
@@ -243,7 +243,7 @@ struct MenuPanel: View {
     // MARK: Görünüm
 
     private var appearanceTab: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SectionTitle("Tema")
             HStack(spacing: 8) {
                 ForEach(SkyTheme.allCases, id: \.self) { theme in
@@ -275,11 +275,14 @@ struct MenuPanel: View {
                 ToggleChip(symbol: "smallcircle.filled.circle", title: "Gezegenler", isOn: $settings.render.showPlanets)
                 ToggleChip(symbol: "wand.and.stars", title: "Kayan yıldızlar", isOn: $settings.render.shootingStars)
                 ToggleChip(symbol: "cloud.sun.fill", title: "Canlı hava", isOn: $settings.render.showWeather)
+                ToggleChip(symbol: "cloud.fill", title: "Süs bulutları", isOn: $settings.render.decorClouds)
+                ToggleChip(symbol: "circle.lefthalf.filled", title: "Karanlık mod", isOn: $settings.render.followDarkMode)
             }
 
-            VStack(spacing: 4) {
+            VStack(spacing: 1) {
                 SliderRow(symbol: "sun.max.fill", title: "Güneş parıltısı", value: $settings.render.sunGlow, range: 0...2)
                 SliderRow(symbol: "star.fill", title: "Yıldız parlaklığı", value: $settings.render.starBrightness, range: 0...2)
+                SliderRow(symbol: "sun.haze.fill", title: "Gündüz tonu", value: $settings.render.dayDepth, range: 0...1)
                 SliderRow(symbol: "moon.haze.fill", title: "Gece karartma", value: $settings.render.nightDim, range: 0...1)
             }
             .padding(.top, 2)
@@ -528,7 +531,7 @@ private struct ThemeChip: View {
             VStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(LinearGradient(colors: PhaseStyle.themeSwatch(theme), startPoint: .top, endPoint: .bottom))
-                    .frame(height: 28)
+                    .frame(height: 24)
                     .overlay(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selected ? 2 : 1)
@@ -592,7 +595,7 @@ private struct ToggleChip: View {
                     .font(.system(size: 12))
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary.opacity(0.6))
             }
-            .padding(.horizontal, 9).padding(.vertical, 6)
+            .padding(.horizontal, 9).padding(.vertical, 4)
             .foregroundStyle(isOn ? Color.primary : Color.secondary)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

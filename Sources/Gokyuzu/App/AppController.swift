@@ -27,6 +27,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let popover = NSPopover()
     private var bag: Set<AnyCancellable> = []
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var appearanceObservation: NSKeyValueObservation?
     private var screensAsleep = false
     private var sessionInactive = false
     private var screenLocked = false
@@ -37,7 +38,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     var effectiveSettings: RenderSettings {
         var s = settings.render
         if settings.batterySaver && power.shouldSavePower { s.lowPower = true }
+        // "Karanlık moda uy": while macOS is in Dark Mode the daytime sky is at least this deep.
+        if s.followDarkMode && isDarkMode { s.dayDepth = max(s.dayDepth, 0.7) }
         return s
+    }
+
+    private var isDarkMode: Bool {
+        NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 
     // MARK: Lifecycle
@@ -248,6 +255,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             if self?.settings.autoLocation == true { self?.locator.requestOnce() }
         }
         on(ws, NSWorkspace.activeSpaceDidChangeNotification) { [weak self] in self?.windows.updatePause() }
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                guard let self, self.settings.render.followDarkMode else { return }
+                self.schedulePush()
+                self.wallpaper.update()
+            }
+        }
 
         let dist = DistributedNotificationCenter.default()
         on(dist, Self.showPanelNotification) { [weak self] in self?.showPopover() }

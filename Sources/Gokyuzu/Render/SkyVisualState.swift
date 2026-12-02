@@ -131,6 +131,7 @@ struct SkyVisualState {
     var sunGlow: Double
     var starBrightness: Double
     var nightDim: Double
+    var dayDepth: Double
     var starsOpacity: Double
     var twinkle: Double
     var mwOpacity: Double
@@ -168,6 +169,7 @@ struct SkyVisualState {
         sunGlow = skyClamp(settings.sunGlow, 0, 2)
         starBrightness = skyClamp(settings.starBrightness, 0, 2)
         nightDim = skyClamp(settings.nightDim, 0, 1)
+        dayDepth = skyClamp(settings.dayDepth, 0, 1)
         starsOpacity = settings.showStars ? 1 : 0
         twinkle = (settings.twinkle && !settings.lowPower) ? 1 : 0
         mwOpacity = settings.showMilkyWay ? 1 : 0
@@ -187,6 +189,13 @@ struct SkyVisualState {
             precip = skySmoothstep(0.2, 3.0, w.precipitation)
             snow = w.isSnow ? 1 : 0
             fog = w.fog ? 1 : 0
+        }
+        if settings.decorClouds {
+            // thin, slow high cirrus plus a faint low streak by day; they fade out after dusk
+            let k = skySmoothstep(-10, 2, s.sun.altitude * 180 / .pi)
+            cloudHigh = max(cloudHigh, 0.55 * k)
+            cloudLow = max(cloudLow, 0.06 * k)
+            cloudCover = max(cloudCover, 0.55 * k)
         }
     }
 
@@ -235,7 +244,7 @@ struct SkyVisualState {
         r.azSpanDeg = l(a.azSpanDeg, b.azSpanDeg)
         r.grade = SkyGrade.lerp(a.grade, b.grade, t)
         r.sunGlow = l(a.sunGlow, b.sunGlow); r.starBrightness = l(a.starBrightness, b.starBrightness)
-        r.nightDim = l(a.nightDim, b.nightDim)
+        r.nightDim = l(a.nightDim, b.nightDim); r.dayDepth = l(a.dayDepth, b.dayDepth)
         r.starsOpacity = l(a.starsOpacity, b.starsOpacity); r.twinkle = l(a.twinkle, b.twinkle)
         r.mwOpacity = l(a.mwOpacity, b.mwOpacity); r.moonOpacity = l(a.moonOpacity, b.moonOpacity)
         r.planetsOpacity = l(a.planetsOpacity, b.planetsOpacity); r.constOpacity = l(a.constOpacity, b.constOpacity)
@@ -255,7 +264,7 @@ struct SkyVisualState {
         if abs(a.moonIllum - b.moonIllum) > 0.02 { return true }
         if a.grade != b.grade || a.hemi != b.hemi { return true }
         let scalars: [(Double, Double)] = [(a.sunGlow, b.sunGlow), (a.starBrightness, b.starBrightness),
-                                           (a.nightDim, b.nightDim), (a.starsOpacity, b.starsOpacity),
+                                           (a.nightDim, b.nightDim), (a.dayDepth, b.dayDepth), (a.starsOpacity, b.starsOpacity),
                                            (a.twinkle, b.twinkle), (a.mwOpacity, b.mwOpacity),
                                            (a.moonOpacity, b.moonOpacity), (a.planetsOpacity, b.planetsOpacity),
                                            (a.constOpacity, b.constOpacity), (a.horizonMix, b.horizonMix),
@@ -420,7 +429,9 @@ enum SkyUniformBuilder {
         let glowFactor = 1 - 0.35 * skySmoothstep(25, 60, s.sunAltDeg)
         let twilight = 0.22 * skySmoothstep(9, 1, s.sunAltDeg) * skySmoothstep(-13, -4, s.sunAltDeg) * (1 - gr.mono)
         u.grade2 = f4(gr.periwinkle, gr.warm, glowFactor, twilight)
-        u.horizon = SIMD4(styleIndex(s.horizonFrom), styleIndex(s.horizonTo), Float(s.horizonMix), 0)
+        // deep daytime blue: full strength once the sun is ~10° up, gone by sunset so dusk keeps its colours
+        let depth = s.dayDepth * skySmoothstep(-1, 10, s.sunAltDeg)
+        u.horizon = SIMD4(styleIndex(s.horizonFrom), styleIndex(s.horizonTo), Float(s.horizonMix), Float(depth))
         u.weather0 = f4(s.cloudLow, s.cloudMid, s.cloudHigh, s.cloudCover)
         u.weather1 = f4(s.precip, s.snow, s.fog, s.cloudTime)
         return u

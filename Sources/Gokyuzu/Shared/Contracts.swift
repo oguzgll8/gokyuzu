@@ -190,12 +190,16 @@ public struct RenderSettings: Codable, Equatable {
     public var maxFPS: Int = 30               // renderer caps itself; drops to ~1 fps when nothing animates
     public var lowPower = false               // no twinkle/shooting stars, 1 fps
     public var showWeather = false            // draw clouds/rain/fog from SkySnapshot.weather
+    public var dayDepth: Double = 0.0         // 0…1 deeper, darker daytime blue (zenith darkening + vignette)
+    public var decorClouds = false            // a few slow high clouds when the real sky is clear
+    public var followDarkMode = false         // App/ raises dayDepth while macOS is in Dark Mode
     public init() {}
 
     // Tolerant decoding: settings saved by an older version (missing keys) keep their values instead of resetting.
     private enum CodingKeys: String, CodingKey {
         case theme, horizon, showStars, twinkle, showConstellations, showMilkyWay, showMoon, showPlanets,
-             shootingStars, sunGlow, starBrightness, nightDim, maxFPS, lowPower, showWeather
+             shootingStars, sunGlow, starBrightness, nightDim, maxFPS, lowPower, showWeather,
+             dayDepth, decorClouds, followDarkMode
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -215,6 +219,9 @@ public struct RenderSettings: Codable, Equatable {
         maxFPS = (try? c.decodeIfPresent(Int.self, forKey: .maxFPS)) ?? d.maxFPS
         lowPower = (try? c.decodeIfPresent(Bool.self, forKey: .lowPower)) ?? d.lowPower
         showWeather = (try? c.decodeIfPresent(Bool.self, forKey: .showWeather)) ?? d.showWeather
+        dayDepth = (try? c.decodeIfPresent(Double.self, forKey: .dayDepth)) ?? d.dayDepth
+        decorClouds = (try? c.decodeIfPresent(Bool.self, forKey: .decorClouds)) ?? d.decorClouds
+        followDarkMode = (try? c.decodeIfPresent(Bool.self, forKey: .followDarkMode)) ?? d.followDarkMode
     }
 }
 

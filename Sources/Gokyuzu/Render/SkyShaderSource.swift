@@ -27,7 +27,7 @@ struct BGU {
     float4 grade0;    // saturation, contrast, lift, exposure bias
     float4 grade1;    // tint rgb, mono amount
     float4 grade2;    // periwinkle, warm boost, sun-up glow factor, 0
-    float4 horizon;   // style A, style B, mix, 0
+    float4 horizon;   // style A, style B, mix, day depth
     float4 weather0;  // low, mid, high cloud, total cover
     float4 weather1;  // precipitation 0..1, snow, fog, cloud time (s)
 };
@@ -827,6 +827,18 @@ fragment float4 bg_frag(FSOut in [[stage_in]], constant BGU& U [[buffer(0)]],
     col *= 1.0 - 0.6 * U.night.y * U.night.x;
 
     float3 g = gradeColor(col, U.grade0, U.grade1, U.grade2);
+    // deep daytime blue: richer, darker sky, darkest overhead, softly darker toward the edges.
+    // Applied before the sun bloom is screen-blended so the sun itself stays bright.
+    float dd = U.horizon.w;
+    if (dd > 0.001) {
+        float l = luma(g);
+        g = max(mix(float3(l), g, 1.0 + 0.30 * dd), 0.0);
+        g = pow(g, float3(1.0 + 0.75 * dd));
+        float up = smoothstep(-0.05, 1.0, c.y);
+        g *= mix(1.0, 0.58, dd * up * up) * (1.0 - 0.08 * dd);
+        float2 vq = (c - 0.5) * float2(1.0, 0.85);
+        g *= 1.0 - 0.28 * dd * smoothstep(0.30, 0.80, length(vq));
+    }
     sunBloom = mix(sunBloom, float3(luma(sunBloom)), U.grade1.w) * (1.0 - 0.6 * U.night.y * U.night.x);
     g = 1.0 - (1.0 - g) * (1.0 - clamp(sunBloom, 0.0, 1.0));
     float n = ign(pix) + hash21(pix * 0.731 + 0.37) - 1.0;
