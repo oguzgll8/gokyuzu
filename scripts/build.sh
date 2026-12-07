@@ -9,8 +9,8 @@ cd "$ROOT"
 PINNED_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk"
 if [[ -z "${SDKROOT:-}" && -d "$PINNED_SDK" ]]; then export SDKROOT="$PINNED_SDK"; fi
 
-VERSION="1.2"
-BUILD_NUMBER="3"
+VERSION="1.2.1"
+BUILD_NUMBER="4"
 APP="$ROOT/build/Gokyuzu.app"
 
 # Compile with swiftc directly (SwiftPM in some Command Line Tools installs is broken),
@@ -66,9 +66,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Gökyüzü, güneşi ve yıldızları bulunduğun yere göre doğru konumda göstermek için konumunu kullanır. Konum yalnız bu cihazda kalır.</string>
+    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider.</string>
     <key>NSLocationUsageDescription</key>
-    <string>Gökyüzü, güneşi ve yıldızları bulunduğun yere göre doğru konumda göstermek için konumunu kullanır. Konum yalnız bu cihazda kalır.</string>
+    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider.</string>
     <key>NSHumanReadableCopyright</key>
     <string>Gökyüzü</string>
 </dict>

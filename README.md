@@ -2,7 +2,7 @@
 
 **Mac masaüstün için canlı gökyüzü.** Güneş bulunduğun yere, tarihe ve saate göre gerçek zamanlı ilerler. Şafak, altın saat, gün batımı ve mavi saat kendi renkleriyle gelir. Gece gerçek yıldız kataloğundan yıldızlar, evresiyle Ay, gezegenler ve Samanyolu çıkar. İstersen bulunduğun yerin anlık bulutları da gökyüzüne yansır. Ücretsiz ve açık kaynaktır, hesap ya da reklam yoktur.
 
-🎬 **Tanıtım videosu (35 sn):** [Gokyuzu-tanitim.mp4](../../releases/latest/download/Gokyuzu-tanitim.mp4)
+🎬 **Tanıtım videosu (35 sn):** [Gokyuzu-tanitim.mp4](../../releases/download/v1.1/Gokyuzu-tanitim.mp4)
 
 <p align="center">
   <img src="docs/gun-batimi.jpg" width="49%"> <img src="docs/gece.jpg" width="49%">
@@ -48,8 +48,8 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
 
 - Hesap, reklam ve analitik yoktur.
 - Hesaplamalar Mac'inde yapılır ve ayarlar yalnızca Mac'inde saklanır.
-- **Konum:** İstersen otomatik konum izni verebilir, istersen şehir adıyla arayabilirsin. Varsayılan konum İstanbul'dur. Konum adı Apple'ın harita servisinden bulunur.
-- **Canlı hava** açıksa yuvarlanmış koordinatların (yaklaşık 1 km) 20 dakikada bir [Open-Meteo](https://open-meteo.com)'ya gönderilir. Kapalıyken uygulama internete çıkmaz; şehir aramasında yalnızca Apple'ın harita servisine bağlanır.
+- **Konum:** İstersen otomatik konum izni verebilir, istersen şehir adıyla arayabilirsin. Varsayılan konum İstanbul'dur. Konum yalnızca Mac'inde saklanır. Şehir adını bulmak için Apple'ın harita servisine otomatik konumda koordinatların, aramada yazdığın ad gönderilir.
+- **Canlı hava** açıksa yuvarlanmış koordinatların (yaklaşık 1 km) 20 dakikada bir [Open-Meteo](https://open-meteo.com)'ya gönderilir. Kapalıyken uygulama yalnızca konum adı ve şehir araması için Apple'ın harita servisine bağlanır.
 
 ## Kaynaktan derleme
 

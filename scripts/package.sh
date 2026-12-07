@@ -10,5 +10,5 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/C
 mkdir -p "$ROOT/dist"
 ZIP="$ROOT/dist/Gokyuzu-$VERSION.zip"
 rm -f "$ZIP"
-ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
+ditto -c -k --norsrc --noextattr --noacl --keepParent "$APP" "$ZIP"
 echo "✓ Paket: $ZIP"
