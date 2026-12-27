@@ -4,10 +4,12 @@
 //   * Static (day, low power, or nothing animating): the MTKView is paused and only redraws when
 //     update()/resize/canvasRect asks for it. The heavy sky is cached in a texture, so a redraw that
 //     only changes stars is a cheap blit + sprites.
-//   * Transition (~1 s after a significant update, e.g. scrubbing or a setting change): continuous at
-//     min(maxFPS, 30), then back to static.
-//   * Night twinkle and rain/snow: continuous at min(maxFPS, 15); only the overlay is redrawn, the sky comes from cache.
-//   * Shooting stars: a one-shot timer wakes the view for the ~1 s a meteor is visible (min(maxFPS, 30)).
+//   * Transition (~1 s after a significant update, e.g. a setting change; shorter while following a
+//     scrub or the day demo): continuous at maxFPS, then back to static.
+//   * Night twinkle and rain/snow: continuous at min(maxFPS, 15) (rain/snow 30 when maxFPS is 60); only the
+//     overlay is redrawn, the sky comes from cache.
+//   * Shooting stars: a one-shot timer wakes the view for the ~1 s a meteor is visible (maxFPS).
+//   * The MTKView itself stays paused; a CADisplayLink drives it while something animates.
 //   * setPaused(true) stops the display link and all timers.
 
 import AppKit
@@ -35,7 +37,8 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
     private var toState: SkyVisualState?
     private var transitionStart: CFTimeInterval = 0
     private var transitionEnd: CFTimeInterval = 0
-    private let transitionDuration: CFTimeInterval = 1.0
+    private var following = false          // a stream of updates (scrub, day demo): short linear steps
+    private var lastUpdateTime: CFTimeInterval = 0
 
     // star / planet positions (CPU copies for blending mid-transition)
     private var starsPrev: [SIMD4<Float>] = []
@@ -45,6 +48,7 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
 
     // pacing
     private var currentFPS = 0
+    private var link: CADisplayLink?       // wakes the app only at currentFPS (MTKView's own loop wakes at 60 Hz)
     private var lastFrameTime: CFTimeInterval = 0
     private var lastDrawnFinal = true
 
@@ -86,7 +90,6 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
         v.autoResizeDrawable = true
         v.isPaused = true
         v.enableSetNeedsDisplay = true
-        v.preferredFramesPerSecond = 30
         v.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         v.layer?.isOpaque = true
         addSubview(v)
@@ -121,6 +124,7 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
         let newStars = SkyGPUData.stars(snapshot)
         let newPlanets = SkyGPUData.planets(snapshot.planets)
         let animate: Bool
+        var keepRunning = false
         if let cur = current, !newSettings.lowPower {
             var from = cur
             if target.horizonFrom != cur.horizonFrom || target.horizonTo != cur.horizonTo {
@@ -128,13 +132,22 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
                 from.horizonTo = target.horizonTo
                 from.horizonMix = 0
             }
-            animate = SkyVisualState.isSignificant(from: from, to: target)
-            if animate { fromState = from }
+            if midTransition, let to = toState, starsCur.count == newStars.count,
+               !SkyVisualState.isSignificant(from: to, to: target) {
+                // Same destination (e.g. the periodic tick): let the running transition finish.
+                keepRunning = true
+                animate = true
+            } else {
+                animate = SkyVisualState.isSignificant(from: from, to: target)
+                if animate { fromState = from }
+            }
         } else {
             animate = false
         }
 
-        if animate {
+        if keepRunning {
+            if planetsPrev.count != newPlanets.count { planetsPrev = newPlanets }
+        } else if animate {
             // blend the star field from where it is currently displayed
             if midTransition && starsPrev.count == starsCur.count {
                 starsPrev = SkyRenderView.blend(starsPrev, starsCur, Float(e))
@@ -143,8 +156,10 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
             }
             if starsPrev.count != newStars.count { starsPrev = newStars }
             planetsPrev = planetsCur.count == newPlanets.count ? currentPlanets(e) : newPlanets
+            // Restarting a 1 s ease on every tick of a scrub or demo would leave the sky hours behind.
+            following = midTransition && now - lastUpdateTime < 0.25
             transitionStart = now
-            transitionEnd = now + transitionDuration
+            transitionEnd = now + (following ? followDuration(from: fromState, to: target) : 1)
         } else {
             fromState = nil
             transitionEnd = 0
@@ -154,14 +169,29 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
         starsCur = newStars
         planetsCur = newPlanets
         toState = target
+        let settingsChanged = settings != newSettings
         settings = newSettings
+        let firstSnapshot = !hasSnapshot
         hasSnapshot = true
+        lastUpdateTime = now
         resources?.setStars(current: starsCur, previous: animate ? starsPrev : nil)
         resources?.setLines(SkyGPUData.lines(snapshot))
 
         updateMeteorEligibility(now)
         updatePacing()
-        requestRedraw()
+        if firstSnapshot || settingsChanged || !lastDrawnFinal || !looksUnchanged(target) { requestRedraw() }
+    }
+
+    /// Daylight without rain: when the cached sky still matches, a redraw would show the same picture.
+    private func looksUnchanged(_ s: SkyVisualState) -> Bool {
+        guard s.sunAltDeg > 0, s.precip == 0, let g = geometry else { return false }
+        return resources?.showsBackground(s, g) ?? false
+    }
+
+    private func followDuration(from: SkyVisualState?, to: SkyVisualState) -> CFTimeInterval {
+        guard let from else { return 0.1 }
+        let gap = max(abs(from.sunAlt - to.sunAlt), abs(skyWrapPi(from.sunAz - to.sunAz))) / skyDeg
+        return skyClamp(gap / 40, 0.1, 0.6)
     }
 
     public func setPaused(_ p: Bool) {
@@ -175,23 +205,16 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
         if !p { requestRedraw() }
     }
 
-    /// Test hook: schedule a shooting star right away (if the sky is dark enough).
-    func debugTriggerMeteor() {
-        guard meteorsEligible else { return }
-        nextMeteorTime = CACurrentMediaTime()
-        meteorTimerFired()
-    }
-
-    /// Test hook: current display-link rate (0 = on-demand / static).
-    var debugCurrentFPS: Int { currentFPS }
-    /// Test hook: number of frames actually encoded and presented.
+    #if DEV
+    /// Number of frames actually encoded and presented.
     private(set) var debugFrameCount = 0
+    #endif
 
     // MARK: state helpers
 
     private func easedProgress(_ now: CFTimeInterval) -> Double {
-        let t = skyClamp((now - transitionStart) / transitionDuration, 0, 1)
-        return t * t * (3 - 2 * t)
+        let t = skyClamp((now - transitionStart) / max(transitionEnd - transitionStart, 0.001), 0, 1)
+        return following ? t : t * t * (3 - 2 * t)
     }
 
     private func displayedState(at now: CFTimeInterval) -> SkyVisualState? {
@@ -239,27 +262,35 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
 
     // MARK: pacing
 
+    /// Frame rate the current content needs (0 = on demand).
+    private func wantedFPS(_ now: CFTimeInterval) -> Int {
+        let cap = Int(skyClamp(Double(settings.maxFPS), 1, 60))
+        if now < transitionEnd || meteor != nil { return cap }
+        if precipActive { return cap > 30 ? 30 : min(cap, 15) }
+        return twinkleActive ? min(cap, 15) : 0
+    }
+
     private func updatePacing() {
         guard let v = mtkView else { return }
         let now = CACurrentMediaTime()
-        let cap = max(1, min(settings.maxFPS, 30))
-        var fps = 0
-        if !paused && hasSnapshot && window != nil {
-            if now < transitionEnd || meteor != nil { fps = cap }
-            else if twinkleActive || precipActive { fps = min(cap, 15) }
-        }
+        let fps = !paused && hasSnapshot && window != nil ? wantedFPS(now) : 0
         if fps > 0 {
             v.enableSetNeedsDisplay = false
-            v.preferredFramesPerSecond = fps
-            v.isPaused = false
+            let l = link ?? v.displayLink(target: self, selector: #selector(linkFired))
+            if link == nil { l.add(to: .main, forMode: .common); link = l }
+            let f = Float(fps)
+            l.preferredFrameRateRange = CAFrameRateRange(minimum: f, maximum: f, preferred: f)
+            l.isPaused = false
         } else {
-            v.isPaused = true
+            link?.isPaused = true
             v.enableSetNeedsDisplay = true
             if !lastDrawnFinal && !paused && hasSnapshot { v.needsDisplay = true }
         }
         currentFPS = fps
         scheduleMeteorTimer(now)
     }
+
+    @objc private func linkFired() { mtkView?.draw() }
 
     private func requestRedraw() {
         guard !paused, hasSnapshot, let v = mtkView else { return }
@@ -268,9 +299,15 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
 
     // MARK: shooting stars
 
+    /// 1 = ordinary night. Capped so the view still idles between meteors (one every ~12 s at most).
+    private var meteorRate: Double { skyClamp(settings.meteorRate, 1, 10) }
+
     private func updateMeteorEligibility(_ now: CFTimeInterval) {
         if meteorsEligible {
-            if nextMeteorTime == nil { nextMeteorTime = now + Double.random(in: 45...150, using: &rng) }
+            // also when the rate went up: the next one is due sooner than already planned
+            if nextMeteorTime.map({ $0 - now > 180 / meteorRate }) ?? true {
+                nextMeteorTime = now + Double.random(in: 45...150, using: &rng) / meteorRate
+            }
         } else {
             nextMeteorTime = nil
             meteor = nil
@@ -301,7 +338,7 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
     private func spawnMeteorIfDue(_ now: CFTimeInterval) {
         guard meteor == nil, let next = nextMeteorTime, now >= next, meteorsEligible,
               let v = mtkView else { return }
-        nextMeteorTime = now + Double.random(in: 60...180, using: &rng)
+        nextMeteorTime = now + Double.random(in: 60...180, using: &rng) / meteorRate
         let size = v.drawableSize
         guard size.width > 10, size.height > 10 else { return }
         let scale = pixelScale
@@ -314,17 +351,17 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
                         brightness: Double.random(in: 0.55...1.0, using: &rng))
     }
 
-    private func meteorDraws(_ now: CFTimeInterval) -> [SkyMeteorDraw] {
-        guard let m = meteor else { return [] }
+    private func meteorDraw(_ now: CFTimeInterval) -> SkyMeteorDraw? {
+        guard let m = meteor else { return nil }
         let p = (now - m.start) / m.duration
-        if p >= 1 { meteor = nil; return [] }
+        if p >= 1 { meteor = nil; return nil }
         let travel = 1 - pow(1 - p, 1.6)
         let head = m.origin + m.dir * m.length * travel
         let tailLen = m.length * 0.55 * min(1, p * 2.5) * (1 - 0.5 * p)
         let tail = head - m.dir * tailLen
         let alpha = pow(sin(Double.pi * min(1, p * 1.15)), 0.8) * m.brightness * settings.starBrightness
-        return [SkyMeteorDraw(head: SIMD2(Float(head.x), Float(head.y)), tail: SIMD2(Float(tail.x), Float(tail.y)),
-                              alpha: Float(max(0, alpha)), widthPx: Float(1.1 * pixelScale))]
+        return SkyMeteorDraw(head: SIMD2(Float(head.x), Float(head.y)), tail: SIMD2(Float(tail.x), Float(tail.y)),
+                             alpha: Float(max(0, alpha)), widthPx: Float(1.1 * pixelScale))
     }
 
     // MARK: geometry
@@ -334,8 +371,18 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
         return Double(v.drawableSize.width / v.bounds.width)
     }
 
+    private var geometry: SkyViewGeometry? {
+        guard let size = mtkView?.drawableSize, size.width >= 1, size.height >= 1 else { return nil }
+        return SkyViewGeometry(canvasRect: canvasRect, pixelWidth: Double(size.width), pixelHeight: Double(size.height),
+                               pxScale: max(1, pixelScale))
+    }
+
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        if window == nil {   // the link retains this view
+            link?.invalidate()
+            link = nil
+        }
         updatePacing()
         requestRedraw()
     }
@@ -358,31 +405,25 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
         if currentFPS > 0, now - lastFrameTime < 0.85 / Double(currentFPS) { return }
         if currentFPS > 0 { spawnMeteorIfDue(now) }
         guard let state = displayedState(at: now) else { return }
-        let size = view.drawableSize
-        guard size.width >= 1, size.height >= 1 else { return }
-        guard let drawable = view.currentDrawable, let cb = core.queue.makeCommandBuffer() else { return }
+        guard let geo = geometry, let drawable = view.currentDrawable, let cb = core.queue.makeCommandBuffer() else { return }
         let transitioning = fromState != nil && now < transitionEnd
         let e = transitioning ? easedProgress(now) : 1
-        let geo = SkyViewGeometry(canvasRect: canvasRect, pixelWidth: Double(size.width), pixelHeight: Double(size.height),
-                                  pxScale: max(1, pixelScale))
         let planets = SkyGPUData.flatten(transitioning ? currentPlanets(e) : planetsCur)
         let hadMeteor = meteor != nil
         let inputs = SkyFrameInputs(state: state, geometry: geo,
                                     time: now.truncatingRemainder(dividingBy: 10_000),
-                                    starInterp: e, planets: planets, meteors: meteorDraws(now))
+                                    starInterp: e, planets: planets, meteor: meteorDraw(now))
         res.encode(cb, target: drawable.texture, inputs: inputs)
         cb.present(drawable)
         cb.commit()
+        #if DEV
         debugFrameCount += 1
+        #endif
         lastFrameTime = now
         if !transitioning && fromState != nil { fromState = nil }
         // leave continuous mode once the transition / meteor is over
-        let wantsFPS: Int = {
-            if now < transitionEnd || meteor != nil { return max(1, min(settings.maxFPS, 30)) }
-            return (twinkleActive || precipActive) ? max(1, min(settings.maxFPS, 15)) : 0
-        }()
         lastDrawnFinal = !transitioning
-        if wantsFPS != currentFPS || (hadMeteor && meteor == nil) {
+        if wantedFPS(now) != currentFPS || (hadMeteor && meteor == nil) {
             DispatchQueue.main.async { [weak self] in self?.updatePacing() }
         }
     }

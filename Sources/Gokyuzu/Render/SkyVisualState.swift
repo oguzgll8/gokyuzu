@@ -36,7 +36,6 @@ struct OVUniforms {
     var horizon = SIMD4<Float>.zero
     var grade = SIMD4<Float>.zero
     var metA = SIMD4<Float>.zero
-    var metB = SIMD4<Float>.zero
     var metP = SIMD4<Float>.zero
     var weather0 = SIMD4<Float>.zero
     var weather1 = SIMD4<Float>.zero

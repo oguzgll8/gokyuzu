@@ -23,8 +23,6 @@ final class SkyRendererCore {
     let linePipeline: MTLRenderPipelineState
     let meteorPipeline: MTLRenderPipelineState
     let precipPipeline: MTLRenderPipelineState
-    /// Serializes encoding from the offscreen renderer (may run off the main thread).
-    let lock = NSLock()
 
     private init?() {
         guard let dev = MTLCreateSystemDefaultDevice(), let q = dev.makeCommandQueue() else {
@@ -93,7 +91,7 @@ struct SkyFrameInputs {
     var time: Double
     var starInterp: Double
     var planets: [SIMD4<Float>]     // pairs: (alt, az, mag, 0), (r, g, b, 0)
-    var meteors: [SkyMeteorDraw]
+    var meteor: SkyMeteorDraw?
 }
 
 /// Per-target GPU resources (one per view, or one per offscreen render).
@@ -123,6 +121,20 @@ final class SkyTargetResources {
     }
 
     func invalidateBackground() { lastBG = nil }
+
+    /// True when the cached sky already shows this state (nothing to redraw except the overlay).
+    func showsBackground(_ s: SkyVisualState, _ g: SkyViewGeometry) -> Bool {
+        let bg = SkyUniformBuilder.background(s, g)
+        guard let last = lastBG, !needsLUT(s.sunAlt, lutSunAlt, key: bg.expo.x),
+              !needsLUT(s.moonAlt, lutMoonAlt, key: bg.expo.y) else { return false }
+        return SkyTargetResources.nearlyEqual(last, bg)
+    }
+
+    /// Tiny sky motions (≈0.25°/min, about half a pixel here) are invisible: only refresh LUTs / the cached
+    /// sky past a tolerance. A light that adds nothing (key 0: sun at night, moon by day) needs no refresh.
+    private func needsLUT(_ alt: Double, _ rendered: Double, key: Float) -> Bool {
+        rendered.isNaN || (key > 0 && abs(alt - rendered) >= 4e-4)
+    }
 
     /// Background uniforms are "the same picture" when only sky positions moved by less than ~0.04°.
     static func nearlyEqual(_ a: BGUniforms, _ b: BGUniforms) -> Bool {
@@ -174,8 +186,6 @@ final class SkyTargetResources {
         return cache
     }
 
-    func releaseCache() { cache = nil; lastBG = nil }
-
     private func encodeLUT(_ cb: MTLCommandBuffer, texture: MTLTexture, altitude: Double) {
         let rp = MTLRenderPassDescriptor()
         rp.colorAttachments[0].texture = texture
@@ -195,15 +205,14 @@ final class SkyTargetResources {
     func encode(_ cb: MTLCommandBuffer, target: MTLTexture, inputs fi: SkyFrameInputs) {
         let s = fi.state
         guard let cache = ensureCache(width: target.width, height: target.height) else { return }
+        let bg = SkyUniformBuilder.background(s, fi.geometry)
         var lutChanged = false
-        // Tiny sky motions (≈0.25°/min) are invisible: only refresh LUTs / the cached sky past a tolerance.
-        if !(abs(s.sunAlt - lutSunAlt) < 2.5e-4) {
+        if needsLUT(s.sunAlt, lutSunAlt, key: bg.expo.x) {
             encodeLUT(cb, texture: sunLUT, altitude: s.sunAlt); lutSunAlt = s.sunAlt; lutChanged = true
         }
-        if !(abs(s.moonAlt - lutMoonAlt) < 2.5e-4) {
+        if needsLUT(s.moonAlt, lutMoonAlt, key: bg.expo.y) {
             encodeLUT(cb, texture: moonLUT, altitude: s.moonAlt); lutMoonAlt = s.moonAlt; lutChanged = true
         }
-        let bg = SkyUniformBuilder.background(s, fi.geometry)
         if lutChanged || !(lastBG.map { SkyTargetResources.nearlyEqual($0, bg) } ?? false) {
             let rp = MTLRenderPassDescriptor()
             rp.colorAttachments[0].texture = cache
@@ -231,15 +240,9 @@ final class SkyTargetResources {
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
 
         var ov = SkyUniformBuilder.overlay(s, fi.geometry, time: fi.time, starInterp: fi.starInterp)
-        if !fi.meteors.isEmpty {
-            let m0 = fi.meteors[0]
-            ov.metA = SIMD4(m0.head.x, m0.head.y, m0.tail.x, m0.tail.y)
-            ov.metP = SIMD4(m0.alpha, 0, m0.widthPx, 0)
-            if fi.meteors.count > 1 {
-                let m1 = fi.meteors[1]
-                ov.metB = SIMD4(m1.head.x, m1.head.y, m1.tail.x, m1.tail.y)
-                ov.metP.y = m1.alpha
-            }
+        if let m = fi.meteor {
+            ov.metA = SIMD4(m.head.x, m.head.y, m.tail.x, m.tail.y)
+            ov.metP = SIMD4(m.alpha, 0, m.widthPx, 0)
         }
         let ovLen = MemoryLayout<OVUniforms>.stride
         let starsVisible = ov.stars.y > 0.001
@@ -275,11 +278,11 @@ final class SkyTargetResources {
             enc.setVertexBytes(&ov, length: ovLen, index: 2)
             enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count)
         }
-        if !fi.meteors.isEmpty {
+        if fi.meteor != nil {
             enc.setRenderPipelineState(core.meteorPipeline)
             enc.setVertexBytes(&ov, length: ovLen, index: 2)
             enc.setFragmentBytes(&ov, length: ovLen, index: 0)
-            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: min(2, fi.meteors.count))
+            enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         }
         enc.endEncoding()
     }

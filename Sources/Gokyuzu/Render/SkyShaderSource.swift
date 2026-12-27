@@ -26,7 +26,7 @@ struct BGU {
     float4 night;     // nightness, nightDim, city lights, moon disc brightness
     float4 grade0;    // saturation, contrast, lift, exposure bias
     float4 grade1;    // tint rgb, mono amount
-    float4 grade2;    // periwinkle, warm boost, sun-up glow factor, 0
+    float4 grade2;    // periwinkle, warm boost, sun-up glow factor, twilight saturation
     float4 horizon;   // style A, style B, mix, day depth
     float4 weather0;  // low, mid, high cloud, total cover
     float4 weather1;  // precipitation 0..1, snow, fog, cloud time (s)
@@ -40,9 +40,8 @@ struct OVU {
     float4 moon;      // moon canvas x, y, disc radius (deg), planet opacity
     float4 horizon;   // style A, style B, mix, constellation opacity
     float4 grade;     // saturation, mono, planet brightness, 0
-    float4 metA;      // meteor 0: head xy, tail xy (view px, y up)
-    float4 metB;      // meteor 1
-    float4 metP;      // alpha 0, alpha 1, width px, 0
+    float4 metA;      // meteor head xy, tail xy (view px, y up)
+    float4 metP;      // meteor alpha, 0, width px, 0
     float4 weather0;
     float4 weather1;
     float4 sunInfo;   // sun alt, az, precipitation brightness, azimuth span (deg)
@@ -1139,9 +1138,9 @@ struct MetV {
     float2 canvas;
 };
 
-vertex MetV meteor_vert(uint vid [[vertex_id]], uint iid [[instance_id]], constant OVU& U [[buffer(2)]]) {
-    float4 m = (iid == 0) ? U.metA : U.metB;
-    float alpha = (iid == 0) ? U.metP.x : U.metP.y;
+vertex MetV meteor_vert(uint vid [[vertex_id]], constant OVU& U [[buffer(2)]]) {
+    float4 m = U.metA;
+    float alpha = U.metP.x;
     float2 head = m.xy, tail = m.zw;
     float2 d = head - tail;
     float len = length(d);
