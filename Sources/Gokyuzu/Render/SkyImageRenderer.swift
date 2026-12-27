@@ -7,14 +7,13 @@ import simd
 
 public enum SkyImageRenderer {
     /// Offscreen still image (wallpaper / lock screen sync and screenshots).
+    /// Safe to call from any thread; it waits for the GPU, so call it off the main thread.
     /// `canvasRect` selects one display's slice of a multi-display panorama (default: the whole canvas).
     public static func render(size: CGSize, snapshot: SkySnapshot, settings: RenderSettings,
                               canvasRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1)) -> CGImage? {
         guard let core = SkyRendererCore.shared else { return nil }
         let w = Int(size.width.rounded()), h = Int(size.height.rounded())
         guard w > 0, h > 0, w <= 16384, h <= 16384 else { return nil }
-        core.lock.lock()
-        defer { core.lock.unlock() }
         guard let res = SkyTargetResources(core: core) else { return nil }
 
         let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: SkyRendererCore.colorFormat, width: w, height: h,
@@ -35,7 +34,7 @@ public enum SkyImageRenderer {
         let time = snapshot.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
         let planets = SkyGPUData.flatten(SkyGPUData.planets(snapshot.planets))
         let inputs = SkyFrameInputs(state: state, geometry: geo, time: time, starInterp: 1,
-                                    planets: planets, meteors: [])
+                                    planets: planets, meteor: nil)
         res.encode(cb, target: target, inputs: inputs)
         if let blit = cb.makeBlitCommandEncoder() {
             blit.copy(from: target, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),

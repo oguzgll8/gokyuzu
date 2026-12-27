@@ -36,7 +36,6 @@ struct OVUniforms {
     var horizon = SIMD4<Float>.zero
     var grade = SIMD4<Float>.zero
     var metA = SIMD4<Float>.zero
-    var metB = SIMD4<Float>.zero
     var metP = SIMD4<Float>.zero
     var weather0 = SIMD4<Float>.zero
     var weather1 = SIMD4<Float>.zero
@@ -186,7 +185,8 @@ struct SkyVisualState {
             cloudMid = skyClamp(w.midCloud, 0, 1)
             cloudHigh = skyClamp(w.highCloud, 0, 1)
             cloudCover = skyClamp(max(w.cloudCover, max(cloudLow, max(cloudMid, cloudHigh))), 0, 1)
-            precip = skySmoothstep(0.2, 3.0, w.precipitation)
+            // logarithmic, 0.05…20 mm/h: drizzle is faint, 1 mm/h is half, a downpour is the densest
+            precip = skySmoothstep(-1.3, 1.3, log10(max(w.precipitation, 0.001)))
             snow = w.isSnow ? 1 : 0
             fog = w.fog ? 1 : 0
         }

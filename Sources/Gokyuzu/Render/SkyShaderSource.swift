@@ -26,7 +26,7 @@ struct BGU {
     float4 night;     // nightness, nightDim, city lights, moon disc brightness
     float4 grade0;    // saturation, contrast, lift, exposure bias
     float4 grade1;    // tint rgb, mono amount
-    float4 grade2;    // periwinkle, warm boost, sun-up glow factor, 0
+    float4 grade2;    // periwinkle, warm boost, sun-up glow factor, twilight saturation
     float4 horizon;   // style A, style B, mix, day depth
     float4 weather0;  // low, mid, high cloud, total cover
     float4 weather1;  // precipitation 0..1, snow, fog, cloud time (s)
@@ -40,9 +40,8 @@ struct OVU {
     float4 moon;      // moon canvas x, y, disc radius (deg), planet opacity
     float4 horizon;   // style A, style B, mix, constellation opacity
     float4 grade;     // saturation, mono, planet brightness, 0
-    float4 metA;      // meteor 0: head xy, tail xy (view px, y up)
-    float4 metB;      // meteor 1
-    float4 metP;      // alpha 0, alpha 1, width px, 0
+    float4 metA;      // meteor head xy, tail xy (view px, y up)
+    float4 metP;      // meteor alpha, 0, width px, 0
     float4 weather0;
     float4 weather1;
     float4 sunInfo;   // sun alt, az, precipitation brightness, azimuth span (deg)
@@ -610,15 +609,15 @@ fragment float4 bg_frag(FSOut in [[stage_in]], constant BGU& U [[buffer(0)]],
     if (altDeg < 0.0) {
         // below the horizon (no landscape): a soft haze that keeps the sky's hue, darkening gently downward
         float d = clamp(-altDeg / 8.0, 0.0, 1.0);
-        float3 h0 = skyLimit(skyRadiance(sunLut, moonLut, 0.5 * DEG_F, az, k));
+        float3 h0 = skyLimit(skyRadiance(sunLut, moonLut, 0.0, az, k));
         float3 hUp = skyLimit(skyRadiance(sunLut, moonLut, 12.0 * DEG_F, az, k));
         float3 tinted = hUp * (luma(h0) / max(luma(hUp), 1e-6));
-        col = mix(h0, tinted, 0.8 * smoothstep(0.0, 0.5, d)) * mix(1.0, 0.84, d * (2.0 - d));
+        col = mix(h0, tinted, 0.8 * smoothstep(0.0, 1.0, d)) * mix(1.0, 0.84, d * (2.0 - d));
     } else {
         col = skyLimit(skyRadiance(sunLut, moonLut, alt, az, k));
     }
     // daytime: the low haze keeps the sky's own hue (no yellow-grey stripe at the horizon)
-    float dayHaze = smoothstep(8.0, 25.0, sunAltDeg) * smoothstep(10.0, 1.0, altDeg);
+    float dayHaze = smoothstep(8.0, 25.0, sunAltDeg) * smoothstep(24.0, 1.0, altDeg);
     if (dayHaze > 0.0) {
         float3 hUp = skyLimit(skyRadiance(sunLut, moonLut, 12.0 * DEG_F, az, k));
         float3 pale = mix(hUp, float3(luma(hUp)), 0.35) * (luma(col) / max(luma(hUp), 1e-6));
@@ -702,7 +701,9 @@ fragment float4 bg_frag(FSOut in [[stage_in]], constant BGU& U [[buffer(0)]],
         float halo = (0.075 * exp(-rDeg / 1.1) + 0.03 * exp(-rDeg / 4.5) + 0.010 * exp(-rDeg / 14.0)) * pow(illum, 1.6);
         col += U.moonColor.rgb * halo * U.gnp.w * U.moonColor.w * mix(1.0, horizonClip, 0.7);
         if (moonR < 1.2) {
-            float cov = clamp((1.0 - moonR) * moonRpx + 0.5, 0.0, 1.0);
+            // squared: coverage is blended in linear light, a plain ramp looks jagged on a bright disc
+            float cov = clamp((1.0 - moonR) * moonRpx / 1.6 + 0.5, 0.0, 1.0);
+            cov *= cov;
             if (cov > 0.0) {
                 float2 p = dM / moonRpx;
                 float r2 = min(dot(p, p), 1.0);
@@ -1139,9 +1140,9 @@ struct MetV {
     float2 canvas;
 };
 
-vertex MetV meteor_vert(uint vid [[vertex_id]], uint iid [[instance_id]], constant OVU& U [[buffer(2)]]) {
-    float4 m = (iid == 0) ? U.metA : U.metB;
-    float alpha = (iid == 0) ? U.metP.x : U.metP.y;
+vertex MetV meteor_vert(uint vid [[vertex_id]], constant OVU& U [[buffer(2)]]) {
+    float4 m = U.metA;
+    float alpha = U.metP.x;
     float2 head = m.xy, tail = m.zw;
     float2 d = head - tail;
     float len = length(d);
