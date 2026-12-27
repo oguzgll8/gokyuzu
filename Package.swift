@@ -8,7 +8,6 @@ let package = Package(
         .executableTarget(
             name: "Gokyuzu",
             path: "Sources/Gokyuzu",
-            swiftSettings: [.swiftLanguageVersion(.v5)]
         )
     ]
 )
