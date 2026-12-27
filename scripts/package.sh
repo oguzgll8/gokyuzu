@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Gökyüzü — build/Gokyuzu.app → dist/Gokyuzu-<version>.zip (to share / attach to a GitHub release).
+# Gökyüzü — fresh release build → dist/Gokyuzu-<version>.zip (to share / attach to a GitHub release).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="$ROOT/build/Gokyuzu.app"
-[[ -d "$APP" && "${1:-}" != "--build" ]] || "$ROOT/scripts/build.sh"
+# Always a fresh release build: an old or DEV build left in build/ must never be shipped.
+DEV= "$ROOT/scripts/build.sh"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 mkdir -p "$ROOT/dist"
