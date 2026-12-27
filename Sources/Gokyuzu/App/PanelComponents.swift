@@ -184,6 +184,8 @@ struct SwitchRow: View {
         }
         .toggleStyle(.switch)
         .controlSize(.small)
+        .accessibilityLabel(title)
+        .accessibilityHint(caption ?? "")
     }
 }
 

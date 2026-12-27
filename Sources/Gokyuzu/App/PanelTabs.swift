@@ -413,6 +413,7 @@ struct LocationTab: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
                 TextField(L("Şehir ara", "Search for a city"), text: $query)
                     .textFieldStyle(.plain)
+                    .accessibilityLabel(L("Şehir ara", "Search for a city"))
                     .onSubmit { locator.search(query) }
                 if locator.isSearching {
                     ProgressView().controlSize(.small)
@@ -506,6 +507,7 @@ struct SystemTab: View {
                     Text(L("Akıcılık (saniyede kare)", "Smoothness (frames per second)")).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .pickerStyle(.segmented)
+                .accessibilityLabel(L("Akıcılık", "Smoothness"))
                 Caption(L("15 pili en az harcar, 30 dengelidir, 60 en akıcı ama en çok pil harcayandır. Gökyüzü hareketsizken yeniden çizilmez.",
                           "15 uses the least battery, 30 is balanced, 60 is smoothest but uses the most. A still sky is not redrawn."))
             }
