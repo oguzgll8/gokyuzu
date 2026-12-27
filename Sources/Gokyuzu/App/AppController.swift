@@ -18,9 +18,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     lazy var clock = SkyClock(location: settings.location)
     lazy var wallpaper = WallpaperSync { [weak self] in
         guard let self else { return nil }
-        var snap = Astronomy.snapshot(date: Date(), location: self.settings.location)
-        snap.weather = self.settings.render.showWeather ? self.weather.usable : nil
-        return (snap, self.effectiveSettings)
+        let snap = self.withWeather(Astronomy.snapshot(date: Date(), location: self.settings.location))
+        return (snap, self.effectiveSettings(for: snap))
     }
 
     private var statusItem: NSStatusItem!
@@ -34,12 +33,19 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var lastSymbol = ""
     private var pendingSettingsPush = false
 
-    /// Settings as the renderer should see them (battery saver applied).
-    var effectiveSettings: RenderSettings {
+    /// Settings as the renderer should see them (battery saver, Dark Mode and meteor showers applied).
+    private func effectiveSettings(for snapshot: SkySnapshot) -> RenderSettings {
         var s = settings.render
         if settings.batterySaver && power.shouldSavePower { s.lowPower = true }
         // "Karanlık moda uy": while macOS is in Dark Mode the daytime sky is at least this deep.
         if s.followDarkMode && isDarkMode { s.dayDepth = max(s.dayDepth, 0.7) }
+        s.meteorRate = (SkyEvents.meteorRate(at: snapshot.date, location: snapshot.location) * 10).rounded() / 10
+        return s
+    }
+
+    private func withWeather(_ snapshot: SkySnapshot) -> SkySnapshot {
+        var s = snapshot
+        s.weather = settings.render.showWeather ? weather.usable : nil
         return s
     }
 
@@ -62,8 +68,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         clock.isIdle = { [weak self] in
             guard let self else { return true }
-            return self.windows.allPaused && !self.popover.isShown && !self.sound.enabled
+            return self.windows.allPaused && !self.popover.isShown
         }
+        clock.onIdleTick = { [weak self] date in self?.idleTick(date) }
         clock.onSnapshot = { [weak self] snap in self?.apply(snapshot: snap) }
 
         setupStatusItem()
@@ -72,9 +79,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         observeSystem()
 
         locator.onAutoLocation = { [weak self] loc in
-            guard let self, self.settings.autoLocation else { return }
+            guard let self, self.settings.autoLocation, !Self.isSamePlace(loc, self.settings.location) else { return }
             self.settings.location = loc
         }
+        locator.lastNamed = settings.location
         if settings.autoLocation { locator.setAutomatic(true) }
 
         sound.setVolume(settings.soundVolume)
@@ -101,18 +109,33 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         if wallpaper.isActive { wallpaper.stop() }
-        sound.shutdown()
         windows.closeAll()
     }
 
     // MARK: Snapshot fan-out
 
     private func apply(snapshot raw: SkySnapshot) {
-        var snapshot = raw
-        snapshot.weather = settings.render.showWeather ? weather.usable : nil
-        windows.push(snapshot: snapshot, settings: effectiveSettings)
-        sound.update(sunAltitudeDeg: snapshot.sun.altitude * 180 / .pi, horizon: settings.render.horizon)
+        let snapshot = withWeather(raw)
+        windows.push(snapshot: snapshot, settings: effectiveSettings(for: snapshot))
+        sound.update(sunAltitudeDeg: snapshot.sun.altitude * 180 / .pi, horizon: settings.render.horizon,
+                     weather: snapshot.weather)
         updateStatusIcon(snapshot)
+    }
+
+    /// Nothing is visible: only keep the sound in step, and notice a missed wake or unlock.
+    private func idleTick(_ date: Date) {
+        if windows.globallyPaused { readPauseState() }
+        if sound.enabled && !sound.suspended {
+            sound.update(sunAltitudeDeg: Astronomy.sunAltitudeDeg(date: date, location: settings.location),
+                         horizon: settings.render.horizon,
+                         weather: settings.render.showWeather ? weather.usable : nil)
+        }
+    }
+
+    /// Automatic location jitters by a few metres each time; that must not count as a move.
+    private static func isSamePlace(_ a: GeoLocation, _ b: GeoLocation) -> Bool {
+        a.name == b.name && a.timeZoneID == b.timeZoneID
+            && abs(a.latitudeDeg - b.latitudeDeg) < 0.01 && abs(a.longitudeDeg - b.longitudeDeg) < 0.01
     }
 
     // MARK: Menu bar
@@ -163,12 +186,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.delegate = self
     }
 
-    /// "Kareyi kaydet": the sky as it is shown now, as a PNG.
+    /// "Kareyi kaydet": the sky as it is shown now on the screen with the pointer, as a PNG.
     private func saveFrame() {
         guard let snap = clock.snapshot else { return }
-        var snapshot = snap
-        snapshot.weather = settings.render.showWeather ? weather.usable : nil
-        FrameExporter.save(snapshot: snapshot, settings: effectiveSettings)
+        let snapshot = withWeather(snap)
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+        let window = windows.windows.first { $0.displayID == screen?.displayID }
+        FrameExporter.save(snapshot: snapshot, settings: effectiveSettings(for: snapshot), screen: screen,
+                           canvasRect: window?.skyView.canvasRect ?? CGRect(x: 0, y: 0, width: 1, height: 1))
     }
 
     @objc private func togglePopover(_ sender: Any?) {
@@ -185,7 +210,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func popoverDidClose(_ notification: Notification) {
-        // Leaving the panel ends a demo but keeps a deliberate preview until "Şimdi".
+        // Leaving the panel ends a demo but keeps a deliberate preview until "Şimdi" (or the next sleep).
+        // A drag cut off by the closing panel never reports its end and would keep the clock at 20 Hz.
+        if clock.isScrubbing { clock.endScrub() }
         if clock.isDemo { clock.stopDemo(returnToNow: true) }
     }
 
@@ -219,11 +246,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }.store(in: &bag)
 
         settings.$soundEnabled.dropFirst().removeDuplicates().sink { [weak self] on in
-            guard let self else { return }
-            self.sound.setEnabled(on)
-            if on, let snap = self.clock.snapshot {
-                self.sound.update(sunAltitudeDeg: snap.sun.altitude * 180 / .pi, horizon: self.settings.render.horizon)
-            }
+            self?.sound.setEnabled(on)
+            self?.schedulePush()
         }.store(in: &bag)
 
         settings.$soundVolume.dropFirst().sink { [weak self] v in self?.sound.setVolume(v) }.store(in: &bag)
@@ -258,12 +282,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         on(ws, NSWorkspace.sessionDidResignActiveNotification) { [weak self] in self?.sessionInactive = true; self?.updateGlobalPause() }
         on(ws, NSWorkspace.sessionDidBecomeActiveNotification) { [weak self] in self?.sessionInactive = false; self?.updateGlobalPause() }
         on(ws, NSWorkspace.didWakeNotification) { [weak self] in
-            self?.clock.refresh()
-            self?.wallpaper.update()
-            if self?.weather.isRunning == true { self?.weather.fetch() }
-            if self?.settings.autoLocation == true { self?.locator.requestOnce() }
+            guard let self else { return }
+            // A preview forgotten before sleep would show the wrong sky from now on.
+            self.clock.returnToNow()
+            self.wallpaper.update()
+            self.weather.wake()
+            self.locator.requestOnce()
         }
-        on(ws, NSWorkspace.activeSpaceDidChangeNotification) { [weak self] in self?.windows.updatePause() }
+        on(ws, NSWorkspace.activeSpaceDidChangeNotification) { [weak self] in
+            self?.windows.updatePause()
+            self?.wallpaper.spaceChanged()
+        }
+        on(.default, .NSSystemClockDidChange) { [weak self] in self?.clock.refresh() }
+        on(.default, .NSSystemTimeZoneDidChange) { [weak self] in
+            TimeZone.ReferenceType.resetSystemTimeZone()
+            self?.clock.refresh()
+            self?.locator.requestOnce()     // travelling
+        }
         appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
             DispatchQueue.main.async {
                 guard let self, self.settings.render.followDarkMode else { return }
@@ -283,10 +318,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self.wallpaper.screensChanged()
             self.clock.refresh()
         }
+        readPauseState()
+    }
+
+    /// The real state instead of the last notification: one lost during sleep would keep the sky frozen.
+    private func readPauseState() {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        screenLocked = session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+        sessionInactive = !(session?[kCGSessionOnConsoleKey as String] as? Bool ?? true)
+        screensAsleep = CGDisplayIsAsleep(CGMainDisplayID()) != 0
+        updateGlobalPause()
     }
 
     private func updateGlobalPause() {
-        windows.globallyPaused = screensAsleep || sessionInactive || screenLocked
-        if !windows.globallyPaused { clock.refresh() }
+        let paused = screensAsleep || sessionInactive || screenLocked
+        guard paused != windows.globallyPaused else { return }
+        windows.globallyPaused = paused
+        sound.suspended = paused
+        if !paused { clock.refresh() }
     }
 }

@@ -15,8 +15,8 @@ final class LoginItem: ObservableObject {
             message = nil
         } catch {
             message = Bundle.main.bundleIdentifier == nil
-                ? "Yalnız uygulama paketinden (Gokyuzu.app) çalışır."
-                : "Ayarlanamadı: \(error.localizedDescription)"
+                ? L("Yalnız uygulama paketinden (Gokyuzu.app) çalışır.", "Works only from the app itself (Gokyuzu.app).")
+                : L("Ayarlanamadı: \(error.localizedDescription)", "Could not be changed: \(error.localizedDescription)")
         }
         refresh()
     }
@@ -25,7 +25,10 @@ final class LoginItem: ObservableObject {
         let status = SMAppService.mainApp.status
         isEnabled = status == .enabled
         if status == .requiresApproval {
-            message = "Sistem Ayarları › Genel › Giriş Öğeleri’nden onay ver."
+            message = L("Sistem Ayarları › Genel › Giriş Öğeleri’nden onay ver.",
+                        "Approve it in System Settings › General › Login Items.")
+        } else if isEnabled {
+            message = nil
         }
     }
 }
