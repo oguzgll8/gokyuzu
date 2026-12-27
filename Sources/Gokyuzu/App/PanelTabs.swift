@@ -285,7 +285,8 @@ private struct WeatherStatus: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(error)
-                    Caption(weather.usable == nil ? L("Gökyüzü şimdilik havasız çizilir.", "The sky is drawn without weather for now.") : updated)
+                    if weather.usable == nil { Caption(L("Gökyüzü şimdilik havasız çizilir.", "The sky is drawn without weather for now.")) }
+                    if let updated { Caption(updated) }
                 }
                 Spacer(minLength: 4)
                 Button(L("Yeniden dene", "Try again")) { weather.start(location: location) }.controlSize(.small)
@@ -293,7 +294,7 @@ private struct WeatherStatus: View {
                 Image(systemName: Self.symbol(w)).symbolRenderingMode(.multicolor).frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(Self.summary(w))
-                    Caption(updated)
+                    if let updated { Caption(updated) }
                 }
                 Spacer(minLength: 0)
             } else {
@@ -308,9 +309,9 @@ private struct WeatherStatus: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var updated: String {
-        guard let w = weather.current else { return "" }
-        let time = SkyText.time(w.fetchedAt, tz: .current)
+    private var updated: String? {
+        guard let last = weather.lastUpdated else { return nil }
+        let time = SkyText.time(last, tz: .current)
         return L("Son güncelleme \(time)", "Updated at \(time)")
     }
 
@@ -521,14 +522,17 @@ struct SystemTab: View {
             SwitchRow(title: L("Ekranlar tek panorama", "One panorama across displays"),
                       caption: L("Birden çok ekranda gökyüzü kesintisiz uzanır.", "With several displays, the sky continues from one to the next."),
                       isOn: $settings.panorama)
-            if NSScreen.screens.count > 1 {
+            let screens = NSScreen.screens
+            if screens.count > 1 {
                 VStack(alignment: .leading, spacing: 6) {
                     Caption(L("Gökyüzü hangi ekranlarda?", "Which displays show the sky?"))
-                    ForEach(NSScreen.screens.map(\.localizedName), id: \.self) { name in
-                        Toggle(name, isOn: Binding(
-                            get: { !settings.disabledScreens.contains(name) },
+                    ForEach(screens, id: \.stableID) { screen in
+                        Toggle(screen.localizedName, isOn: Binding(
+                            get: { ScreenChoice.isOn(screen.stableID, name: screen.localizedName, disabled: settings.disabledScreens) },
                             set: { on in
-                                if on { settings.disabledScreens.remove(name) } else { settings.disabledScreens.insert(name) }
+                                settings.disabledScreens = ScreenChoice.setting(
+                                    on, screen.stableID, name: screen.localizedName, in: settings.disabledScreens,
+                                    all: screens.map { ($0.stableID, $0.localizedName) })
                             }))
                         .toggleStyle(.checkbox)
                     }

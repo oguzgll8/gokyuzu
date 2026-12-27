@@ -37,7 +37,7 @@ struct MenuPanel: View {
     static let width: CGFloat = 368
     static let margin: CGFloat = 16
     /// Height of everything except the tab content, plus the popover's arrow and shadow.
-    private static let fixedHeight: CGFloat = 408
+    private static let fixedHeight: CGFloat = 414
 
     /// AppKit squeezes a popover taller than the space between menu bar and Dock and cuts off its top,
     /// so longer tabs scroll instead.
@@ -165,6 +165,7 @@ private struct PanelHeader: View {
                 }
             }
         }
+        .frame(height: 48)      // room for the badge, so the panel does not jump when a preview starts
         .accessibilityElement(children: .combine)
     }
 }

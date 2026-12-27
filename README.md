@@ -24,25 +24,30 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
 ## Neler var
 
 - **Gerçek gökyüzü:** Güneş, Ay (doğru evre, toprak ışığı), Merkür, Venüs, Mars, Jüpiter ve Satürn, 5.000'den fazla yıldız, takımyıldız çizgileri, Samanyolu, ara sıra kayan yıldız. Konumlar NASA JPL Horizons verileriyle karşılaştırılarak doğrulandı.
-- **Canlı hava (isteğe bağlı):** Alçak, orta ve yüksek bulutlar, yağmur, kar ve sis bulunduğun yerin anlık verisinden gelir.
+- **Canlı hava (isteğe bağlı):** Alçak, orta ve yüksek bulutlar, yağmur, kar ve sis bulunduğun yerin anlık verisinden gelir. Panelde o anki durum ve son güncelleme saati yazar; veri alınamazsa nedeni görünür.
 - **Menü çubuğu paneli:**
   - Günün güneş eğrisi var. Güneşi sürükleyerek başka bir saati önizleyebilirsin.
   - **Şimdi** düğmesi gerçek zamana döner, **Günü oynat** bütün günü bir dakikada gösterir.
   - Takvim düğmesiyle başka bir güne geçebilir, gündönümlerine ve ekinokslara tek tıkla atlayabilirsin.
   - Sıradaki olaya kalan süre, gün uzunluğu, Ay evresi ve aydınlanma oranı görünür.
+  - Kamera düğmesi o anki gökyüzünü PNG olarak kaydeder; nereye kaydedileceğini sen seçersin.
   - Simge günün evresine göre değişir; gece Ay'ın evresini gösterir.
-- **Görünüm:** Dört tema (Doğal, Pastel, Canlı, Sade), beş ufuk (Yok, Tepeler, Dağlar, Deniz, Şehir), güneş parıltısı, yıldız parlaklığı ve gece karartma ayarı.
-- **Gündüz tonu:** Gündüz gökyüzünü koyu, derin bir maviye çeker. Tepesi daha koyudur, kenarları hafifçe kararır, güneş parlak kalır. Gün batımına doğru etkisi kendiliğinden azalır, akşam renkleri bozulmaz.
+- **Hazır görünümler:** Sakin, Sinematik, Odak ve Pil dostu tek tıkla uygulanır, beğenmezsen **Geri al** var. Kendi görünümünü adıyla kaydedebilir, yeniden adlandırabilir ve silebilirsin. Hazır görünümler konuma, sese ve canlı havaya dokunmaz.
+- **Görünüm:** Dört tema (Doğal, Pastel, Canlı, Sade), beş ufuk (Yok, Tepeler, Dağlar, Deniz, Şehir), güneş parıltısı, yıldız parlaklığı ve gece karartma ayarı. Her ayar tek tıkla varsayılanına döner.
+- **Yaklaşan gök olayları:** Yeni ay, dolunay, meteor yağmurları, ekinokslar ve gündönümleri listelenir. Birine tıklayınca o anın gökyüzünü önizlersin. Hesap Mac'inde yapılır, internet gerekmez.
+- **Gündüz koyuluğu:** Gündüz gökyüzünü koyu, derin bir maviye çeker. Tepesi daha koyudur, kenarları hafifçe kararır, güneş parlak kalır. Gün batımına doğru etkisi kendiliğinden azalır, akşam renkleri bozulmaz.
 - **Süs bulutları:** Hava açıkken bile gökyüzüne ince, yavaş kayan yüksek bulutlar ekler. Gün batımında pembeleşir, gece kaybolur.
-- **Karanlık mod:** Bu seçenek açıkken Mac karanlık moddaysa gündüz tonu kendiliğinden koyulaşır.
-- **Ortam sesi:** Gündüz rüzgâr, gece cırcır böcekleri, deniz ufkunda dalgalar. Sesler uygulama içinde üretilir, ses dosyası yoktur.
+- **Karanlık mod:** Bu seçenek açıkken Mac karanlık moddaysa gündüz göğü kendiliğinden koyulaşır.
+- **Ortam sesi:** Gündüz rüzgâr, gece cırcır böcekleri, deniz ufkunda dalgalar, canlı hava açıksa yağmur. Sesler uygulama içinde üretilir, ses dosyası yoktur.
 - **Birden çok ekran:** Ekranlar tek bir kesintisiz panorama olarak gösterilebilir. Her ekran ayrı ayrı açılıp kapatılabilir.
 - **Kilit ekranı (isteğe bağlı):** Gerçek duvar kâğıdını 10 dakikada bir gökyüzüyle eşitler. Kapatınca ya da uygulamadan çıkınca eski duvar kâğıdın geri gelir.
 - **Pil dostu:**
   - Gündüz yalnızca gökyüzü değiştiğinde çizer.
   - Gece yıldızlar parıldarken bile işlemci kullanımı ~%1–2'dir.
   - Pilde ve Düşük Güç Modu'nda animasyonlar azalır.
+  - Akıcılığı sen seçersin: saniyede en çok 15, 30 ya da 60 kare.
   - Ekran uyurken, oturum kilitliyken ya da masaüstü tamamen örtülüyken çizim durur.
+- **Türkçe ve İngilizce:** Dil sistemden gelir ya da panelden seçilir, değişiklik hemen uygulanır.
 
 ## Gizlilik
 
