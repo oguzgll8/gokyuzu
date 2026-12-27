@@ -41,6 +41,7 @@ final class SettingsStore: ObservableObject {
         static let batterySaver = "batterySaver"
         static let wallpaperSync = "wallpaperSync"
         static let disabledScreens = "disabledScreens"
+        static let presets = "lookPresets"
     }
 
     @Published var render: RenderSettings { didSet { if render != oldValue { AppDefaults.encode(render, key: Key.render) } } }
@@ -53,8 +54,13 @@ final class SettingsStore: ObservableObject {
     @Published var wallpaperSync: Bool { didSet { AppDefaults.store.set(wallpaperSync, forKey: Key.wallpaperSync) } }
     @Published var disabledScreens: Set<String> { didSet { AppDefaults.store.set(Array(disabledScreens), forKey: Key.disabledScreens) } }
 
+    @Published var language: LanguagePref { didSet { Lang.preference = language } }
+    @Published private(set) var presets: [LookPreset] { didSet { AppDefaults.encode(presets, key: Key.presets) } }
+    /// Look before and after the last preset / reset, for undo. Not saved.
+    @Published private var lastLookChange: (before: RenderSettings, after: RenderSettings)?
+
     init() {
-        render = AppDefaults.decode(RenderSettings.self, key: Key.render) ?? RenderSettings()
+        render = Self.storedRender()
         location = AppDefaults.decode(GeoLocation.self, key: Key.location) ?? .istanbul
         autoLocation = AppDefaults.bool(Key.autoLocation, default: false)
         panorama = AppDefaults.bool(Key.panorama, default: true)
@@ -63,6 +69,38 @@ final class SettingsStore: ObservableObject {
         batterySaver = AppDefaults.bool(Key.batterySaver, default: true)
         wallpaperSync = AppDefaults.bool(Key.wallpaperSync, default: false)
         disabledScreens = Set(AppDefaults.store.stringArray(forKey: Key.disabledScreens) ?? [])
+        language = Lang.preference
+        presets = (AppDefaults.decode([Lossy<LookPreset>].self, key: Key.presets) ?? []).compactMap(\.value)
+    }
+
+    // MARK: Look presets
+
+    func applyLook(_ look: RenderSettings) {
+        let before = render
+        render = before.withLook(look)
+        if render != before { lastLookChange = (before, render) }
+    }
+
+    /// Offered until the look is changed by hand, so undo never throws away newer edits.
+    var canUndoLook: Bool { lastLookChange?.after.look == render.look }
+
+    func undoLook() {
+        guard canUndoLook, let change = lastLookChange else { return }
+        render = render.withLook(change.before)
+        lastLookChange = nil
+    }
+
+    func savePreset(name: String) {
+        presets.append(LookPreset(name: name, look: render.look))
+    }
+
+    func renamePreset(_ id: UUID, to name: String) {
+        guard let i = presets.firstIndex(where: { $0.id == id }) else { return }
+        presets[i].name = name
+    }
+
+    func deletePreset(_ id: UUID) {
+        presets.removeAll { $0.id == id }
     }
 
     /// Stored values only, for the CLI (no ObservableObject needed).
@@ -71,6 +109,6 @@ final class SettingsStore: ObservableObject {
     }
 
     static func storedRender() -> RenderSettings {
-        AppDefaults.decode(RenderSettings.self, key: Key.render) ?? RenderSettings()
+        AppDefaults.decode(RenderSettings.self, key: Key.render)?.clamped ?? RenderSettings()
     }
 }
