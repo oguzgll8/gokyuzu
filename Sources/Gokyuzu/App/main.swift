@@ -7,7 +7,7 @@ if let code = CLI.run(CommandLine.arguments) {
 }
 
 // Single instance: a second launch asks the running copy to open its panel, then quits.
-if let id = Bundle.main.bundleIdentifier,
+if AppDefaults.testSuite == nil, let id = Bundle.main.bundleIdentifier,
    NSRunningApplication.runningApplications(withBundleIdentifier: id)
     .contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
     DistributedNotificationCenter.default().postNotificationName(AppController.showPanelNotification,

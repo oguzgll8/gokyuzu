@@ -151,7 +151,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func setupPopover() {
-        let panel = MenuPanel(settings: settings, clock: clock, locator: locator, power: power, loginItem: loginItem)
+        let panel = MenuPanel(settings: settings, clock: clock, locator: locator, power: power, loginItem: loginItem,
+                              weather: weather, saveFrame: { [weak self] in self?.saveFrame() })
         let host = NSHostingController(rootView: panel)
         host.sizingOptions = [.preferredContentSize]
         // Without this the hosted view gets a top safe-area inset in the popover and the header is clipped.
@@ -160,6 +161,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
+    }
+
+    /// "Kareyi kaydet": the sky as it is shown now, as a PNG.
+    private func saveFrame() {
+        guard let snap = clock.snapshot else { return }
+        var snapshot = snap
+        snapshot.weather = settings.render.showWeather ? weather.usable : nil
+        FrameExporter.save(snapshot: snapshot, settings: effectiveSettings)
     }
 
     @objc private func togglePopover(_ sender: Any?) {

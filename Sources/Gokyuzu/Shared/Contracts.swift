@@ -193,6 +193,7 @@ public struct RenderSettings: Codable, Equatable {
     public var dayDepth: Double = 0.0         // 0…1 deeper, darker daytime blue (zenith darkening + vignette)
     public var decorClouds = false            // a few slow high clouds when the real sky is clear
     public var followDarkMode = false         // App/ raises dayDepth while macOS is in Dark Mode
+    public var meteorRate: Double = 1         // shooting star frequency; set by App/ on meteor-shower nights, never saved
     public init() {}
 
     // Tolerant decoding: settings saved by an older version (missing keys) keep their values instead of resetting.

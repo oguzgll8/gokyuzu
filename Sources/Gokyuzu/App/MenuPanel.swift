@@ -9,6 +9,8 @@ struct MenuPanel: View {
     @ObservedObject var locator: LocationService
     @ObservedObject var power: PowerMonitor
     @ObservedObject var loginItem: LoginItem
+    @ObservedObject var weather: WeatherService
+    var saveFrame: () -> Void
 
     enum Tab: String, CaseIterable, Identifiable {
         case appearance = "Görünüm", sound = "Ses", location = "Konum", system = "Sistem"

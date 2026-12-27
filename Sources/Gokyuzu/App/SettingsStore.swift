@@ -7,7 +7,11 @@ enum AppDefaults {
     static let bundleID = "com.gokyuzu.app"
 
     /// Same domain for the .app bundle and the bare `swift build` binary (CLI renders read the stored location).
+    /// GOKYUZU_SUITE=name: isolated settings for test runs (never the user's own).
+    static let testSuite: String? = ProcessInfo.processInfo.environment["GOKYUZU_SUITE"].flatMap { $0.isEmpty ? nil : $0 }
+
     static let store: UserDefaults = {
+        if let testSuite { return UserDefaults(suiteName: testSuite) ?? .standard }
         if Bundle.main.bundleIdentifier == bundleID { return .standard }
         return UserDefaults(suiteName: bundleID) ?? .standard
     }()
