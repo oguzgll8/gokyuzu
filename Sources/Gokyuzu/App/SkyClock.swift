@@ -19,10 +19,12 @@ final class SkyClock: ObservableObject {
     var onSnapshot: ((SkySnapshot) -> Void)?
     /// When this returns true (everything paused, panel closed) the 2 s tick skips work.
     var isIdle: () -> Bool = { false }
+    /// Called instead of a full update on an idle tick, with the date that would be shown.
+    var onIdleTick: ((Date) -> Void)?
 
     private var timer: Timer?
     private var fastMode = false
-    private var demoRealStart = Date()
+    private var demoStartUptime: TimeInterval = 0     // not wall time: the clock may be changed meanwhile
     private var demoDisplayStart = Date()
 
     static let slowInterval: TimeInterval = 2
@@ -72,7 +74,7 @@ final class SkyClock: ObservableObject {
 
     func startDemo() {
         guard let day else { return }
-        demoRealStart = Date()
+        demoStartUptime = ProcessInfo.processInfo.systemUptime
         demoDisplayStart = day.start
         isDemo = true
         schedule()
@@ -106,11 +108,14 @@ final class SkyClock: ObservableObject {
     }
 
     private func tick(force: Bool) {
-        if !force && !fastMode && isIdle() { return }
         let now = Date()
+        if !force && !fastMode && isIdle() {
+            onIdleTick?(now.addingTimeInterval(offset))
+            return
+        }
         let date: Date
         if isDemo {
-            let progress = now.timeIntervalSince(demoRealStart) / Self.demoDuration
+            let progress = (ProcessInfo.processInfo.systemUptime - demoStartUptime) / Self.demoDuration
             if progress >= 1 {
                 isDemo = false
                 offset = 0
