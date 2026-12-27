@@ -272,7 +272,7 @@ final class SkyTargetResources {
             enc.setVertexBytes(&ov, length: ovLen, index: 2)
             enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: pl.count / 2)
         }
-        if ov.weather1.x > 0.02, ov.sunInfo.z > 0.001 {
+        if ov.weather1.x > 0.05, ov.sunInfo.z > 0.001 {
             let count = Int((ov.weather1.y > 0.5 ? 320 : 420) * min(ov.weather1.x, 1)) + 20
             enc.setRenderPipelineState(core.precipPipeline)
             enc.setVertexBytes(&ov, length: ovLen, index: 2)

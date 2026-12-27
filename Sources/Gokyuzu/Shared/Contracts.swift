@@ -1,10 +1,8 @@
-// Gökyüzü — shared contract between modules.
-// OWNER: main session only. Agents must NOT edit this file; if a change is needed, report it.
+// Gökyüzü — types shared by the three modules.
 //
-// Module ownership (one writer per folder):
-//   Astro/   — astronomy engine + star catalog   (implements `enum Astronomy`)
-//   Render/  — Metal sky renderer                 (implements `final class SkyRenderView`, `enum SkyImageRenderer`)
-//   App/     — menu bar app, windows, settings, audio, build script (implements `main.swift`)
+//   Astro/   — astronomy engine + star catalog   (`enum Astronomy`)
+//   Render/  — Metal sky renderer                 (`SkyRenderView`, `SkyImageRenderer`)
+//   App/     — menu bar app, windows, settings, audio
 //
 // Conventions:
 //   * Angles in this file are RADIANS unless the name says Deg.
@@ -150,13 +148,6 @@ public struct SunTimes {
     }
 }
 
-// Astro/ must provide exactly:
-//   public enum Astronomy {
-//       static func snapshot(date: Date, location: GeoLocation) -> SkySnapshot      // fast: < 5 ms
-//       static func sunTimes(on day: Date, location: GeoLocation) -> SunTimes      // day in location's time zone
-//       static func sunAltitudeDeg(date: Date, location: GeoLocation) -> Double    // cheap, for the timeline graph
-//   }
-
 // MARK: - Rendering settings
 
 public enum SkyTheme: String, Codable, CaseIterable {
@@ -187,13 +178,13 @@ public struct RenderSettings: Codable, Equatable {
     public var sunGlow: Double = 1.0          // 0…2
     public var starBrightness: Double = 1.0   // 0…2
     public var nightDim: Double = 0.0         // 0…1 extra darkening at night (eye comfort)
-    public var maxFPS: Int = 30               // renderer caps itself; drops to ~1 fps when nothing animates
-    public var lowPower = false               // no twinkle/shooting stars, 1 fps
+    public var maxFPS: Int = 30               // 15, 30 or 60: cap while something moves; nothing is drawn on a still sky
+    public var lowPower = false               // no twinkle, shooting stars, rain motion or transitions
     public var showWeather = false            // draw clouds/rain/fog from SkySnapshot.weather
     public var dayDepth: Double = 0.0         // 0…1 deeper, darker daytime blue (zenith darkening + vignette)
     public var decorClouds = false            // a few slow high clouds when the real sky is clear
     public var followDarkMode = false         // App/ raises dayDepth while macOS is in Dark Mode
-    public var meteorRate: Double = 1         // shooting star frequency; set by App/ on meteor-shower nights, never saved
+    public var meteorRate: Double = 1         // shooting star frequency, 1…10; set by App/ on meteor-shower nights, never saved
     public init() {}
 
     // Tolerant decoding: settings saved by an older version (missing keys) keep their values instead of resetting.
@@ -226,21 +217,7 @@ public struct RenderSettings: Codable, Equatable {
     }
 }
 
-// Render/ must provide exactly:
-//   public final class SkyRenderView: NSView {
-//       init(frame: NSRect)
-//       /// Portion of the combined virtual canvas this view shows, normalized 0…1 (origin bottom-left).
-//       /// Single display = (0,0,1,1). Lets multiple displays show one continuous panorama.
-//       var canvasRect: CGRect
-//       func update(snapshot: SkySnapshot, settings: RenderSettings)   // call ≥ once per 10 s, or on scrub
-//       func setPaused(_ paused: Bool)                                  // occluded / screen asleep
-//   }
-//   public enum SkyImageRenderer {
-//       /// Offscreen still image (for optional real wallpaper / lock screen sync and screenshots).
-//       static func render(size: CGSize, snapshot: SkySnapshot, settings: RenderSettings) -> CGImage?
-//   }
-//
-// Screen projection (owned by Render/, documented here so App/ can place UI hints):
+// Screen projection:
 //   Viewer faces the equator (south in the northern hemisphere, north in the southern).
-//   Horizontal: azimuth span of 200° centered on the facing direction maps to canvas x 0…1 (east on the left in the north).
+//   Horizontal: azimuth span of 200°…330° (wide enough for today's sunrise and sunset) centered on the facing direction maps to canvas x 0…1 (east on the left in the north).
 //   Vertical: altitude -8° … +75° maps to canvas y 0…1 (horizon sits a little above the bottom, behind the Dock).

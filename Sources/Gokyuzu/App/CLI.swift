@@ -9,6 +9,7 @@ enum CLI {
         Kullanım:
           Gokyuzu                                   menü çubuğu uygulaması
           Gokyuzu --render-png <yol> [--date <ISO8601>] [--width W --height H]
+          Gokyuzu --render-sequence <klasör> --from <ISO8601> --to <ISO8601> --frames N [--width W --height H]
           Gokyuzu --render-icon <yol>               1024×1024 uygulama simgesi
         """
     }
@@ -24,6 +25,10 @@ enum CLI {
         }
         if let dir = value(after: "--render-sequence", in: args) {
             return renderSequence(dir: dir, args: args)
+        }
+        if args.contains("--render-sequence") {
+            fputs("--render-sequence için klasör yolu gerekli.\n\(usage())\n", stderr)
+            return 2
         }
         if args.contains("--render-png") {
             fputs("--render-png için dosya yolu gerekli.\n\(usage())\n", stderr)

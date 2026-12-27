@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gökyüzü — release build → build/Gokyuzu.app (ad-hoc signed).
+# Gökyüzü — release build → build/Gokyuzu.app (ad-hoc signed). DEV=1 adds the test hooks (#if DEV).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,9 +18,11 @@ APP="$ROOT/build/Gokyuzu.app"
 mkdir -p "$ROOT/build"
 SOURCES=()
 while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$ROOT/Sources/Gokyuzu" -name '*.swift' | sort)
+FLAGS=(-O)
+if [[ "${DEV:-}" == "1" ]]; then FLAGS+=(-D DEV); fi
 for arch in arm64 x86_64; do
     echo "▸ swiftc ($arch)"
-    swiftc -O -swift-version 5 -module-name Gokyuzu -target "$arch-apple-macos14.0" \
+    swiftc "${FLAGS[@]}" -swift-version 5 -module-name Gokyuzu -target "$arch-apple-macos14.0" \
         "${SOURCES[@]}" -o "$ROOT/build/Gokyuzu-$arch"
 done
 BIN="$ROOT/build/Gokyuzu"
