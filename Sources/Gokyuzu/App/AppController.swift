@@ -338,11 +338,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func updateGlobalPause() {
+        // Before the check below: a locked screen that wakes up shows the wallpaper, so it needs a new picture.
+        wallpaper.isPaused = screensAsleep || sessionInactive
         let paused = screensAsleep || sessionInactive || screenLocked
         guard paused != windows.globallyPaused else { return }
         windows.globallyPaused = paused
         sound.suspended = paused
-        wallpaper.isPaused = screensAsleep || sessionInactive     // the lock screen shows the wallpaper too
         if !paused { clock.refresh() }
     }
 }
