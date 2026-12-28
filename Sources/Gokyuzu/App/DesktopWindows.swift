@@ -79,7 +79,8 @@ final class DesktopWindowManager {
     var onVisibilityChange: (() -> Void)?
 
     func rebuild() {
-        let screens = NSScreen.screens.filter { ScreenChoice.isOn($0.stableID, name: $0.localizedName, disabled: disabledScreens) }
+        // Without Metal there is nothing to draw: leave the wallpaper visible.
+        let screens = SkyRendererCore.shared == nil ? [] : NSScreen.screens.filter { ScreenChoice.isOn($0.stableID, name: $0.localizedName, disabled: disabledScreens) }
         var keep: [DesktopSkyWindow] = []
         for screen in screens {
             let id = screen.displayID

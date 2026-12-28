@@ -94,12 +94,10 @@ public enum Astronomy {
             return t
         }
 
-        return SunTimes(astronomicalDawn: event(-18, rising: true), nauticalDawn: event(-12, rising: true),
-                        civilDawn: event(-6, rising: true), sunrise: event(-0.833, rising: true),
+        return SunTimes(civilDawn: event(-6, rising: true), sunrise: event(-0.833, rising: true),
                         goldenHourMorningEnd: event(6, rising: true), solarNoon: noon,
                         goldenHourEveningStart: event(6, rising: false), sunset: event(-0.833, rising: false),
-                        civilDusk: event(-6, rising: false), nauticalDusk: event(-12, rising: false),
-                        astronomicalDusk: event(-18, rising: false))
+                        civilDusk: event(-6, rising: false))
     }
 
     // MARK: Time & frames

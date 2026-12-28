@@ -216,7 +216,11 @@ struct SkyTab: View {
                           caption: L("Bulunduğun yerin bulutunu, yağmurunu ve sisini gösterir. Yaklaşık konumun Open-Meteo’ya gider.",
                                      "Shows the clouds, rain and fog where you are. Your approximate location goes to Open-Meteo."),
                           isOn: $settings.render.showWeather)
-                if settings.render.showWeather { WeatherStatus(weather: weather, location: settings.location) }
+                if settings.render.showWeather {
+                    WeatherStatus(weather: weather, location: settings.location)
+                    Link("Open-Meteo.com (CC BY 4.0)", destination: URL(string: "https://open-meteo.com")!)
+                        .font(.system(size: 10))
+                }
             }
             if !events.items.isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
@@ -523,7 +527,8 @@ struct SystemTab: View {
                       caption: L("Birden çok ekranda gökyüzü kesintisiz uzanır.", "With several displays, the sky continues from one to the next."),
                       isOn: $settings.panorama)
             let screens = NSScreen.screens
-            if screens.count > 1 {
+            let someOff = screens.contains { !ScreenChoice.isOn($0.stableID, name: $0.localizedName, disabled: settings.disabledScreens) }
+            if screens.count > 1 || someOff {
                 VStack(alignment: .leading, spacing: 6) {
                     Caption(L("Gökyüzü hangi ekranlarda?", "Which displays show the sky?"))
                     ForEach(screens, id: \.stableID) { screen in
@@ -540,8 +545,8 @@ struct SystemTab: View {
             }
 
             SwitchRow(title: L("Duvar kâğıdını ve kilit ekranını eşitle", "Match wallpaper and lock screen"),
-                      caption: L("10 dakikada bir gerçek duvar kâğıdını günceller. Kapatınca eski duvar kâğıdın geri gelir.",
-                                 "Updates the real wallpaper every 10 minutes. Turning it off brings your old wallpaper back."),
+                      caption: L("10 dakikada bir gerçek duvar kâğıdını günceller. Kapatınca eski duvar kâğıdın geri gelir; öteki masaüstlerinde (Spaces) oraya geçtiğinde, uygulama açıkken. Hareketli ya da dönüşümlü duvar kâğıdını Sistem Ayarları’ndan yeniden seçmen gerekir.",
+                                 "Updates the real wallpaper every 10 minutes. Turning it off brings your old wallpaper back; on other Spaces when you go there while the app is open. A moving or rotating wallpaper has to be chosen again in System Settings."),
                       isOn: $settings.wallpaperSync)
         }
     }

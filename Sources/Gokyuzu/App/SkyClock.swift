@@ -50,7 +50,9 @@ final class SkyClock: ObservableObject {
 
     /// Show an absolute time (keeps flowing in real time afterwards).
     func scrub(to date: Date) {
-        offset = date.timeIntervalSinceNow
+        // The right edge is midnight: stay a minute before it, or the next tick would be tomorrow.
+        let last = isScrubbing ? day?.end.addingTimeInterval(-60) : nil
+        offset = min(date, last ?? date).timeIntervalSinceNow
         tick(force: true)
     }
 
@@ -131,8 +133,8 @@ final class SkyClock: ObservableObject {
 
         let loc = location
         let dayKey = DayInfo.key(for: date, location: loc)
-        // While the demo runs, keep the day it started on (the curve should not jump at midnight).
-        if day?.key != dayKey && !(isDemo && day != nil) {
+        // During the demo or a drag, keep the day it started on (the curve should not jump at midnight).
+        if day?.key != dayKey && !((isDemo || isScrubbing) && day != nil) {
             day = DayInfo(date: date, location: loc)
         }
         let snap = Astronomy.snapshot(date: date, location: loc)

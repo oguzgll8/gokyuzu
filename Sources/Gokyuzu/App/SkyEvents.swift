@@ -54,7 +54,7 @@ enum SkyEvents {
 
     // MARK: Moon and seasons
 
-    private static func seasonText(_ season: Int, south: Bool) -> (String, String) {
+    static func seasonText(_ season: Int, south: Bool) -> (String, String) {
         switch (season + (south ? 2 : 0)) % 4 {
         case 0: return (L("İlkbahar ekinoksu", "Spring equinox"), "sun.and.horizon")
         case 1: return (L("Yaz gündönümü", "Summer solstice"), "sun.max")

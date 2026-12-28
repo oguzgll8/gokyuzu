@@ -257,7 +257,7 @@ public final class SkyRenderView: NSView, MTKViewDelegate {
 
     private var meteorsEligible: Bool {
         guard let s = toState, !paused, !settings.lowPower, settings.shootingStars, settings.showStars else { return false }
-        return s.sunAltDeg < -12
+        return s.sunAltDeg < -12 && s.overcast < 0.5 && s.precip < 0.05 && s.fog < 0.5   // not in front of clouds
     }
 
     // MARK: pacing

@@ -61,7 +61,9 @@ final class SettingsStore: ObservableObject {
 
     init() {
         render = Self.storedRender()
-        location = AppDefaults.decode(GeoLocation.self, key: Key.location) ?? .istanbul
+        let stored = AppDefaults.decode(GeoLocation.self, key: Key.location)
+        location = stored?.rounded ?? .istanbul
+        if let stored, stored != stored.rounded { AppDefaults.encode(stored.rounded, key: Key.location) }   // before 1.3: exact
         autoLocation = AppDefaults.bool(Key.autoLocation, default: false)
         panorama = AppDefaults.bool(Key.panorama, default: true)
         soundEnabled = AppDefaults.bool(Key.soundEnabled, default: false)

@@ -122,9 +122,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         updateStatusIcon(snapshot)
     }
 
-    /// Nothing is visible: only keep the sound in step, and notice a missed wake or unlock.
+    private var lastIdleIcon = Date.distantPast
+
+    /// Nothing is visible: only keep the sound and the menu bar icon in step, and notice a missed wake or unlock.
     private func idleTick(_ date: Date) {
-        if windows.globallyPaused { readPauseState() }
+        if windows.globallyPaused {
+            readPauseState()
+        } else if abs(date.timeIntervalSince(lastIdleIcon)) > 60 {
+            lastIdleIcon = date
+            updateStatusIcon(Astronomy.snapshot(date: date, location: settings.location))
+        }
         if sound.enabled && !sound.suspended {
             sound.update(sunAltitudeDeg: Astronomy.sunAltitudeDeg(date: date, location: settings.location),
                          horizon: settings.render.horizon,
@@ -335,6 +342,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard paused != windows.globallyPaused else { return }
         windows.globallyPaused = paused
         sound.suspended = paused
+        wallpaper.isPaused = screensAsleep || sessionInactive     // the lock screen shows the wallpaper too
         if !paused { clock.refresh() }
     }
 }

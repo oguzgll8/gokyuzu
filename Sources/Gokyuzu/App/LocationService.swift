@@ -143,7 +143,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         var geo = GeoLocation(latitudeDeg: loc.coordinate.latitude,
                               longitudeDeg: loc.coordinate.longitude,
                               name: mark.map(Self.shortName) ?? L("Bulunduğun yer", "Your location"),
-                              timeZoneID: mark?.timeZone?.identifier ?? TimeZone.current.identifier)
+                              timeZoneID: mark?.timeZone?.identifier ?? TimeZone.current.identifier).rounded
         if mark != nil {
             lastNamed = geo
         } else if let known = lastNamed,

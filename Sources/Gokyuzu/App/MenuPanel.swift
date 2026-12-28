@@ -268,8 +268,8 @@ private struct CalendarPopover: View {
                 .environment(\.timeZone, tz)
             Divider()
             SectionTitle(L("Özel günler", "Special days"))
-            ForEach([(L("İlkbahar ekinoksu", "Spring equinox"), 3, 20), (L("Yaz gündönümü", "Summer solstice"), 6, 21),
-                     (L("Sonbahar ekinoksu", "Autumn equinox"), 9, 23), (L("Kış gündönümü", "Winter solstice"), 12, 21)], id: \.1) { name, month, day in
+            ForEach([(0, 3, 20), (1, 6, 21), (2, 9, 23), (3, 12, 21)], id: \.0) { season, month, day in
+                let name = SkyEvents.seasonText(season, south: clock.location.latitudeDeg < 0).0
                 if let target = calendar.date(from: DateComponents(year: calendar.component(.year, from: date), month: month, day: day)) {
                     Button { show(target) } label: {
                         HStack {

@@ -1,6 +1,10 @@
 // Gökyüzü — optional real wallpaper / lock screen sync.
 // Saves the user's original wallpaper before the first change and restores it when turned off or on quit.
 // A picture that is neither ours nor the saved original is the user's own choice and is never replaced.
+//
+// Every Space has its own wallpaper, but macOS only lets us see and set the one that is open. So the name of
+// each picture we make says which original it stands for (wallpaper-<screen>-o<original>-<time>.png): whatever
+// Space it is found on later, the right one can be put back.
 
 import AppKit
 import ImageIO
@@ -10,6 +14,7 @@ struct WallpaperScreen {
     var id: String              // NSScreen.stableID
     var legacyID: String        // display number, the key used before 1.3
     var pixelSize: CGSize
+    var scale: Double = 1
 }
 
 /// The system calls, separate so the logic can be tested without touching a real wallpaper.
@@ -25,7 +30,8 @@ private struct SystemWallpaperHost: WallpaperHost {
         NSScreen.screens.map { s in
             WallpaperScreen(id: s.stableID, legacyID: String(s.displayID),
                             pixelSize: CGSize(width: (s.frame.width * s.backingScaleFactor).rounded(),
-                                              height: (s.frame.height * s.backingScaleFactor).rounded()))
+                                              height: (s.frame.height * s.backingScaleFactor).rounded()),
+                            scale: s.backingScaleFactor)
         }
     }
     private func screen(_ id: String) -> NSScreen? { NSScreen.screens.first { $0.stableID == id } }
@@ -43,6 +49,7 @@ private struct SystemWallpaperHost: WallpaperHost {
 final class WallpaperSync {
     static let interval: TimeInterval = 10 * 60
     private static let originalsKey = "wallpaperOriginals"
+    private static let shownKey = "wallpaperShown"
 
     /// Snapshot + settings provider (current real time, not the scrubbed one).
     var makeSnapshot: () -> (SkySnapshot, RenderSettings)?
@@ -53,14 +60,25 @@ final class WallpaperSync {
     private var renderID = 0
     private var timer: Timer?
     private var latest: [String: URL] = [:]             // screen → newest picture
+    private var active: [String: String] = [:]          // screen → id of the original being replaced
     private var knownScreens: [String: CGSize] = [:]
     private(set) var isActive = false
+    /// Nobody sees the screens (asleep, locked): no pictures are made, and one is made right after.
+    var isPaused = false { didSet { if oldValue && !isPaused { update() } } }
 
     private struct Original: Codable {
         var url: String
         var scaling: Int?
         var allowClipping: Bool?
         var fillColor: Data?
+
+        /// Same picture and options → same id, also after a restart.
+        var id: String {
+            var h: UInt64 = 0xcbf29ce484222325
+            let color = fillColor?.base64EncodedString() ?? ""
+            for b in "\(url)|\(scaling ?? -1)|\(allowClipping.map(String.init) ?? "")|\(color)".utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+            return "o" + String(h, radix: 16)
+        }
     }
 
     init(host: WallpaperHost? = nil, directory: URL = WallpaperSync.defaultDirectory,
@@ -95,6 +113,7 @@ final class WallpaperSync {
         isActive = false
         renderID += 1
         restoreOriginals(onlyOurs: false)
+        active = [:]
     }
 
     /// While sync is off: put the original back wherever one of our pictures is still showing — after a crash,
@@ -116,7 +135,7 @@ final class WallpaperSync {
     func spaceChanged() {
         guard isActive else { restoreLeftovers(); return }
         for screen in host.screens {
-            if let url = latest[screen.id], !isSame(host.image(on: screen.id), url) { show(url, on: screen) }
+            if let url = latest[screen.id], stamp(host.image(on: screen.id)) != stamp(url) { show(url, on: screen) }
         }
     }
 
@@ -124,19 +143,20 @@ final class WallpaperSync {
 
     /// Renders and writes off the main thread (about a quarter of a second per screen), then sets the pictures.
     func update() {
-        guard isActive, let (snapshot, settings) = makeSnapshot() else { return }
+        guard isActive, !isPaused, let (snapshot, settings) = makeSnapshot() else { return }
         let screens = host.screens
         knownScreens = sizes(screens)
         renderID += 1
-        let id = renderID, dir = directory
+        let id = renderID, dir = directory, active = active
         let stamp = Int(Date().timeIntervalSince1970 * 1000)    // macOS caches by path: always a new name
         renderQueue.async { [weak self] in
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             var made: [(WallpaperScreen, URL)] = []
             for screen in screens {
                 autoreleasepool {
-                    let url = dir.appendingPathComponent("wallpaper-\(screen.id)-\(stamp).png")
-                    if let image = SkyImageRenderer.render(size: screen.pixelSize, snapshot: snapshot, settings: settings),
+                    let url = dir.appendingPathComponent(Self.fileName(screen.id, active[screen.id], stamp))
+                    if let image = SkyImageRenderer.render(size: screen.pixelSize, snapshot: snapshot, settings: settings,
+                                                            pxScale: screen.scale),
                        Self.writePNG(image, to: url) { made.append((screen, url)) }
                 }
             }
@@ -146,8 +166,8 @@ final class WallpaperSync {
                     return
                 }
                 for (screen, url) in made {
-                    self.show(url, on: screen)
                     self.latest[screen.id] = url
+                    self.show(url, on: screen)
                 }
                 self.deleteOldPictures()
             }
@@ -155,20 +175,47 @@ final class WallpaperSync {
     }
 
     private func show(_ url: URL, on screen: WallpaperScreen) {
-        guard mayReplace(screen) else { return }
+        guard let current = host.image(on: screen.id) else { return }
+        let picture: URL
+        if isGenerated(current) {
+            // This Space may stand for another original than the picture was made for: same pixels, other name.
+            picture = named(url, for: originalID(current) ?? active[screen.id], screen: screen)
+        } else if let o = active[screen.id].flatMap({ loadOriginals()[$0] }), URL(string: o.url).map({ isSame(current, $0) }) ?? false {
+            picture = url
+        } else {
+            return     // the user's own choice
+        }
         do {
-            try host.setImage(url, options: [.imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue,
-                                             .allowClipping: true], on: screen.id)
+            try host.setImage(picture, options: [.imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue,
+                                                 .allowClipping: true], on: screen.id)
+            replaced(current, with: picture)
         } catch {
             NSLog("Gökyüzü: duvar kâğıdı ayarlanamadı: \(error.localizedDescription)")
         }
     }
 
-    /// Only over our own picture or over an original we can put back.
-    private func mayReplace(_ screen: WallpaperScreen) -> Bool {
-        guard let current = host.image(on: screen.id) else { return false }
-        if isGenerated(current) { return true }
-        return original(for: screen, in: loadOriginals()).flatMap { URL(string: $0.url) }.map { isSame(current, $0) } ?? false
+    // MARK: File names
+
+    private static func fileName(_ screen: String, _ original: String?, _ stamp: Int) -> String {
+        "wallpaper-\(screen)-\(original.map { $0 + "-" } ?? "")\(stamp).png"
+    }
+
+    private func nameParts(_ url: URL?) -> [Substring] {
+        url?.deletingPathExtension().lastPathComponent.split(separator: "-") ?? []
+    }
+
+    private func stamp(_ url: URL?) -> Substring? { nameParts(url).last }
+
+    /// nil for pictures made before 1.3 (their original is stored under the screen).
+    private func originalID(_ url: URL) -> String? {
+        nameParts(url).dropLast().last.flatMap { $0.hasPrefix("o") ? String($0) : nil }
+    }
+
+    private func named(_ url: URL, for original: String?, screen: WallpaperScreen) -> URL {
+        guard let original, original != originalID(url), let t = stamp(url).flatMap({ Int($0) }) else { return url }
+        let other = directory.appendingPathComponent(Self.fileName(screen.id, original, t))
+        if !FileManager.default.fileExists(atPath: other.path) { try? FileManager.default.linkItem(at: url, to: other) }
+        return FileManager.default.fileExists(atPath: other.path) ? other : url
     }
 
     private func sizes(_ screens: [WallpaperScreen]) -> [String: CGSize] {
@@ -182,14 +229,29 @@ final class WallpaperSync {
         return CGImageDestinationFinalize(dest)
     }
 
-    /// Keeps the newest picture of each screen and whatever a screen still shows.
+    /// How many Spaces show each of our pictures: one on a Space that isn't open must stay on disk.
+    private func replaced(_ old: URL, with new: URL?) {
+        var shown = AppDefaults.decode([String: Int].self, key: Self.shownKey) ?? [:]
+        if isGenerated(old) { shown[old.lastPathComponent] = shown[old.lastPathComponent].flatMap { $0 > 1 ? $0 - 1 : nil } }
+        if let new { shown[new.lastPathComponent, default: 0] += 1 }
+        AppDefaults.encode(shown, key: Self.shownKey)
+    }
+
+    /// Keeps the newest picture of each screen and whatever a Space still shows. A Space that was closed never
+    /// lets go of its picture, so only the 20 newest of those stay.
     private func deleteOldPictures() {
-        let keep = Set((Array(latest.values) + host.screens.compactMap { host.image(on: $0.id) }).map(\.lastPathComponent))
+        var shown = AppDefaults.decode([String: Int].self, key: Self.shownKey) ?? [:]
+        for name in shown.keys.sorted(by: { stamp(URL(fileURLWithPath: $0)) ?? "" > stamp(URL(fileURLWithPath: $1)) ?? "" }).dropFirst(20) { shown[name] = nil }
+        AppDefaults.encode(shown, key: Self.shownKey)
+        let keep = Set((Array(latest.values) + host.screens.compactMap { host.image(on: $0.id) }).map(\.lastPathComponent)).union(shown.keys)
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(atPath: directory.path) else { return }
         for name in files where name.hasPrefix("wallpaper-") && name.hasSuffix(".png") && !keep.contains(name) {
             try? fm.removeItem(at: directory.appendingPathComponent(name))
         }
+        // Originals no picture stands for any more.
+        let used = Set(keep.compactMap { originalID(URL(fileURLWithPath: $0)) } + active.values)
+        AppDefaults.encode(loadOriginals().filter { !$0.key.hasPrefix("o") || used.contains($0.key) }, key: Self.originalsKey)
     }
 
     private func isGenerated(_ url: URL) -> Bool {
@@ -207,26 +269,37 @@ final class WallpaperSync {
         AppDefaults.decode([String: Original].self, key: Self.originalsKey) ?? [:]
     }
 
-    private func original(for screen: WallpaperScreen, in originals: [String: Original]) -> Original? {
+    /// The original stored under the screen itself, as releases before 1.3 did.
+    private func oldOriginal(for screen: WallpaperScreen, in originals: [String: Original]) -> Original? {
         originals[screen.id] ?? originals[screen.legacyID]
     }
 
+    /// Remembers what each open Space shows, for `active`. While running only screens that are new are looked at.
     private func saveOriginals(replacingOld: Bool) {
         var originals = loadOriginals()
-        for screen in host.screens {
-            guard replacingOld || original(for: screen, in: originals) == nil,
-                  let url = host.image(on: screen.id), !isGenerated(url),
-                  FileManager.default.fileExists(atPath: url.path) else { continue }
+        for screen in host.screens where replacingOld || active[screen.id] == nil {
+            guard let url = host.image(on: screen.id) else { continue }
+            if isGenerated(url) {
+                if let id = originalID(url), originals[id] != nil {
+                    active[screen.id] = id
+                } else if let old = oldOriginal(for: screen, in: originals) {
+                    originals[old.id] = old
+                    active[screen.id] = old.id
+                }
+                continue
+            }
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
             let opts = host.options(on: screen.id)
             var color: Data?
             if let c = opts[.fillColor] as? NSColor {
                 color = try? NSKeyedArchiver.archivedData(withRootObject: c, requiringSecureCoding: true)
             }
-            originals[screen.legacyID] = nil
-            originals[screen.id] = Original(url: url.absoluteString,
-                                            scaling: (opts[.imageScaling] as? NSNumber)?.intValue,
-                                            allowClipping: (opts[.allowClipping] as? NSNumber)?.boolValue,
-                                            fillColor: color)
+            let o = Original(url: url.absoluteString,
+                             scaling: (opts[.imageScaling] as? NSNumber)?.intValue,
+                             allowClipping: (opts[.allowClipping] as? NSNumber)?.boolValue,
+                             fillColor: color)
+            originals[o.id] = o
+            active[screen.id] = o.id
         }
         AppDefaults.encode(originals, key: Self.originalsKey)
     }
@@ -237,8 +310,9 @@ final class WallpaperSync {
         for screen in host.screens {
             let current = host.image(on: screen.id)
             let ours = current.map(isGenerated) ?? false
-            // A screen we have no entry for only gets another screen's original if it shows one of our pictures.
-            guard let o = original(for: screen, in: originals) ?? (ours ? originals.values.first : nil),
+            let known = (ours ? current.flatMap(originalID) : active[screen.id]).flatMap { originals[$0] }
+            // One of our pictures without a known original (an old release, an unplugged screen): better any than none.
+            guard let o = known ?? oldOriginal(for: screen, in: originals) ?? (ours ? originals.values.first : nil),
                   let url = URL(string: o.url) else { continue }
             // Right after a change macOS may still report the original, so when turning off set it again anyway.
             guard ours || (!onlyOurs && (current == nil || isSame(current, url))) else { continue }
@@ -251,6 +325,7 @@ final class WallpaperSync {
             }
             do {
                 try host.setImage(url, options: opts, on: screen.id)
+                if ours, let current { replaced(current, with: nil) }
             } catch {
                 NSLog("Gökyüzü: orijinal duvar kâğıdı geri yüklenemedi: \(error.localizedDescription)")
             }

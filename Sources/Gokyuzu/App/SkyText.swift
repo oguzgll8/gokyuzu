@@ -106,6 +106,7 @@ struct DayInfo {
     let samples: [Double]          // sun altitude (deg), evenly spaced over start…end (inclusive)
     let times: SunTimes
     let nextDayTimes: SunTimes
+    let previousDayTimes: SunTimes // far north the sun can set after midnight
     let timeZone: TimeZone
 
     static let sampleCount = 145   // every 10 minutes
@@ -134,6 +135,7 @@ struct DayInfo {
         }
         self.times = Astronomy.sunTimes(on: start.addingTimeInterval(span / 2), location: location)
         self.nextDayTimes = Astronomy.sunTimes(on: end.addingTimeInterval(span / 2), location: location)
+        self.previousDayTimes = Astronomy.sunTimes(on: start.addingTimeInterval(-span / 2), location: location)
     }
 
     var length: TimeInterval { end.timeIntervalSince(start) }
@@ -158,7 +160,7 @@ struct DayInfo {
     /// Next sunrise / golden hour / sunset after `date`: ("Gün batımına", "1 sa 12 dk").
     func nextEvent(after date: Date) -> (title: String, value: String) {
         var events: [(Date, String)] = []
-        for t in [times, nextDayTimes] {
+        for t in [previousDayTimes, times, nextDayTimes] {
             if let d = t.sunrise { events.append((d, L("Gün doğumuna", "Sunrise in"))) }
             if let d = t.goldenHourEveningStart { events.append((d, L("Altın saate", "Golden hour in"))) }
             if let d = t.sunset { events.append((d, L("Gün batımına", "Sunset in"))) }

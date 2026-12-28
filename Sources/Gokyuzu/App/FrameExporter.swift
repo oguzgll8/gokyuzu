@@ -23,7 +23,7 @@ enum FrameExporter {
         panel.begin { response in
             guard response == .OK, let url = panel.url else { isBusy = false; return }
             DispatchQueue.global(qos: .userInitiated).async {
-                let error = write(snapshot: snapshot, settings: settings, size: size, canvasRect: canvasRect, to: url)
+                let error = write(snapshot: snapshot, settings: settings, size: size, pxScale: screen.backingScaleFactor, canvasRect: canvasRect, to: url)
                 DispatchQueue.main.async {
                     isBusy = false
                     if let error { show(error) }
@@ -43,9 +43,9 @@ enum FrameExporter {
     }
 
     /// Returns what went wrong, or nil. The file appears only when complete.
-    static func write(snapshot: SkySnapshot, settings: RenderSettings, size: CGSize, canvasRect: CGRect, to url: URL) -> String? {
+    static func write(snapshot: SkySnapshot, settings: RenderSettings, size: CGSize, pxScale: Double, canvasRect: CGRect, to url: URL) -> String? {
         let data = NSMutableData()
-        guard let image = SkyImageRenderer.render(size: size, snapshot: snapshot, settings: settings, canvasRect: canvasRect),
+        guard let image = SkyImageRenderer.render(size: size, snapshot: snapshot, settings: settings, canvasRect: canvasRect, pxScale: pxScale),
               let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
             return L("Görüntü oluşturulamadı.", "The picture could not be created.")
         }

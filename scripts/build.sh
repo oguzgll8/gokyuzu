@@ -10,7 +10,7 @@ PINNED_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk"
 if [[ -z "${SDKROOT:-}" && -d "$PINNED_SDK" ]]; then export SDKROOT="$PINNED_SDK"; fi
 
 VERSION="1.3"
-BUILD_NUMBER="5"
+BUILD_NUMBER="6"
 APP="$ROOT/build/Gokyuzu.app"
 
 # Compile with swiftc directly (SwiftPM in some Command Line Tools installs is broken),
@@ -68,9 +68,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider.</string>
+    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider. / Gökyüzü uses your location to place the sun and the moon. It is stored on this Mac; Apple gets it to find the city name and, if live weather is on, Open-Meteo gets an approximate one.</string>
     <key>NSLocationUsageDescription</key>
-    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider.</string>
+    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider. / Gökyüzü uses your location to place the sun and the moon. It is stored on this Mac; Apple gets it to find the city name and, if live weather is on, Open-Meteo gets an approximate one.</string>
     <key>NSHumanReadableCopyright</key>
     <string>Gökyüzü</string>
 </dict>
@@ -90,6 +90,7 @@ for size in 16 32 128 256 512; do
     sips -z "$double" "$double" "$TMP/icon-1024.png" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+cp "$ROOT/LICENSE" "$ROOT/THIRD-PARTY.txt" "$APP/Contents/Resources/"
 
 # Hardened runtime: no other program can load code into the app or attach to it and use its permissions.
 # The entitlement is what automatic location needs under it.

@@ -10,7 +10,8 @@ public enum SkyImageRenderer {
     /// Safe to call from any thread; it waits for the GPU, so call it off the main thread.
     /// `canvasRect` selects one display's slice of a multi-display panorama (default: the whole canvas).
     public static func render(size: CGSize, snapshot: SkySnapshot, settings: RenderSettings,
-                              canvasRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1)) -> CGImage? {
+                              canvasRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1),
+                       pxScale: Double) -> CGImage? {
         guard let core = SkyRendererCore.shared else { return nil }
         let w = Int(size.width.rounded()), h = Int(size.height.rounded())
         guard w > 0, h > 0, w <= 16384, h <= 16384 else { return nil }
@@ -28,8 +29,6 @@ public enum SkyImageRenderer {
         let state = SkyVisualState(snapshot: snapshot, settings: settings)
         res.setStars(current: SkyGPUData.stars(snapshot), previous: nil)
         res.setLines(SkyGPUData.lines(snapshot))
-        // Still images are typically shown at Retina scale on large displays.
-        let pxScale: Double = h > 1300 ? 2 : 1
         let geo = SkyViewGeometry(canvasRect: canvasRect, pixelWidth: Double(w), pixelHeight: Double(h), pxScale: pxScale)
         let time = snapshot.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 10_000)
         let planets = SkyGPUData.flatten(SkyGPUData.planets(snapshot.planets))

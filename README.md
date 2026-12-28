@@ -40,7 +40,7 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
 - **Karanlık mod:** Bu seçenek açıkken Mac karanlık moddaysa gündüz göğü kendiliğinden koyulaşır.
 - **Ortam sesi:** Gündüz rüzgâr, gece cırcır böcekleri, deniz ufkunda dalgalar, canlı hava açıksa yağmur. Sesler uygulama içinde üretilir, ses dosyası yoktur.
 - **Birden çok ekran:** Ekranlar tek bir kesintisiz panorama olarak gösterilebilir. Her ekran ayrı ayrı açılıp kapatılabilir.
-- **Kilit ekranı (isteğe bağlı):** Gerçek duvar kâğıdını 10 dakikada bir gökyüzüyle eşitler. Kapatınca ya da uygulamadan çıkınca eski duvar kâğıdın geri gelir.
+- **Kilit ekranı (isteğe bağlı):** Gerçek duvar kâğıdını 10 dakikada bir gökyüzüyle eşitler. Kapatınca ya da uygulamadan çıkınca açık masaüstünde eski duvar kâğıdın geri gelir. Öteki masaüstlerinde (Spaces), uygulama açıkken oraya geçtiğinde gelir; uygulamayı silmeden önce bu ayarı kapatıp hepsini bir kez aç. Hareketli ya da dönüşümlü duvar kâğıdını Sistem Ayarları'ndan yeniden seçmen gerekir.
 - **Pil dostu:**
   - Gündüz yalnızca gökyüzü değiştiğinde çizer.
   - Gece yıldızlar parıldarken bile işlemci kullanımı ~%1–2'dir.
@@ -53,8 +53,8 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
 
 - Hesap, reklam ve analitik yoktur.
 - Hesaplamalar Mac'inde yapılır ve ayarlar yalnızca Mac'inde saklanır.
-- **Konum:** İstersen otomatik konum izni verebilir, istersen şehir adıyla arayabilirsin. Varsayılan konum İstanbul'dur. Konum yalnızca Mac'inde saklanır. Şehir adını bulmak için Apple'ın harita servisine otomatik konumda koordinatların, aramada yazdığın ad gönderilir.
-- **Canlı hava** açıksa yuvarlanmış koordinatların (yaklaşık 1 km) 20 dakikada bir [Open-Meteo](https://open-meteo.com)'ya gönderilir. Kapalıyken uygulama yalnızca konum adı ve şehir araması için Apple'ın harita servisine bağlanır.
+- **Konum:** İstersen otomatik konum izni verebilir, istersen şehir adıyla arayabilirsin. Varsayılan konum İstanbul'dur. Konum yalnızca Mac'inde, yaklaşık 1 km'ye yuvarlanmış olarak saklanır. Şehir adını bulmak için Apple'ın harita servisine otomatik konumda koordinatların, aramada yazdığın ad gönderilir.
+- **Canlı hava** açıksa yuvarlanmış koordinatların (yaklaşık 1 km) 20 dakikada bir [Open-Meteo](https://open-meteo.com)'ya gönderilir; her internet isteğinde olduğu gibi IP adresini de görür. Kapalıyken uygulama yalnızca konum adı ve şehir araması için Apple'ın harita servisine bağlanır.
 
 ## Kaynaktan derleme
 
@@ -64,11 +64,11 @@ Xcode gerekmez, Command Line Tools yeterlidir (`xcode-select --install`).
 git clone https://github.com/oguzgll8/gokyuzu.git
 cd gokyuzu
 scripts/build.sh      # build/Gokyuzu.app (Apple Silicon + Intel, simge dahil, ad-hoc imzalı)
-scripts/install.sh    # ~/Applications'a kopyalar ve açar
+scripts/install.sh    # derler, ~/Applications'a (ev klasörü) kopyalar ve açar
 scripts/package.sh    # dist/Gokyuzu-<sürüm>.zip (paylaşmak için)
 ```
 
-`build.sh` derleyiciyi doğrudan (`swiftc`) çağırır. Bazı Command Line Tools kurulumlarında varsayılan SDK derleyiciden yeni olur; betik o durumda uyumlu bir SDK'yı kendisi seçer.
+`build.sh` derleyiciyi doğrudan (`swiftc`) çağırır. Bazı Command Line Tools kurulumlarında varsayılan SDK derleyiciden yeni olur; MacOSX15.5 SDK'sı kuruluysa betik onu seçer.
 
 Arayüzü açmadan tek bir kare çizmek için:
 
@@ -89,7 +89,7 @@ scripts/                   build.sh, install.sh, package.sh
 
 ## Teşekkürler
 
-- Yıldız kataloğu ve takımyıldız çizgileri: [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn (BSD-3).
+- Yıldız kataloğu ve takımyıldız çizgileri: [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn (BSD-3). Metni [THIRD-PARTY.txt](THIRD-PARTY.txt) dosyasında ve uygulamanın içinde.
 - Hava verisi: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
 
 ## Lisans

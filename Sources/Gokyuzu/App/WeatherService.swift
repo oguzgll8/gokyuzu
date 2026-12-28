@@ -101,7 +101,7 @@ final class WeatherService: ObservableObject {
 
     // MARK: Requests
 
-    /// Coordinates rounded to about 1 km; nothing else about the user is sent.
+    /// Coordinates rounded to about 1 km; nothing else about the user is in the request.
     private static func query(_ loc: GeoLocation) -> [URLQueryItem] {
         [URLQueryItem(name: "latitude", value: String(format: "%.2f", loc.latitudeDeg)),
          URLQueryItem(name: "longitude", value: String(format: "%.2f", loc.longitudeDeg))]

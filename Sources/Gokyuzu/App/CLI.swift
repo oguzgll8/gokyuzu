@@ -87,11 +87,17 @@ enum CLI {
             settings.showWeather = true
         }
         guard let image = SkyImageRenderer.render(size: CGSize(width: w.rounded(), height: h.rounded()),
-                                                  snapshot: snapshot, settings: settings) else {
+                                                  snapshot: snapshot, settings: settings,
+                                                  pxScale: h > 1300 ? 2 : 1) else {
             fputs("Görüntü oluşturulamadı.\n", stderr)
             return 1
         }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        // Never over an existing file: another program could start the app with these arguments.
+        guard !FileManager.default.fileExists(atPath: url.path) else {
+            fputs("Bu ad kullanılıyor: \(url.path)\n", stderr)
+            return 1
+        }
         guard WallpaperSync.writePNG(image, to: url) else {
             fputs("PNG yazılamadı: \(url.path)\n", stderr)
             return 1
@@ -153,6 +159,11 @@ enum CLI {
             return 1
         }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        // Never over an existing file: another program could start the app with these arguments.
+        guard !FileManager.default.fileExists(atPath: url.path) else {
+            fputs("Bu ad kullanılıyor: \(url.path)\n", stderr)
+            return 1
+        }
         guard WallpaperSync.writePNG(image, to: url) else {
             fputs("PNG yazılamadı: \(url.path)\n", stderr)
             return 1

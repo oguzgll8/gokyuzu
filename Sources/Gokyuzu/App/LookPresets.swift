@@ -78,17 +78,18 @@ enum BuiltInLook: CaseIterable {
 }
 
 extension RenderSettings {
-    /// Only what a preset may touch. Live weather is left out: it sends the location to Open-Meteo.
+    /// Only what a preset may touch. Live weather is left out (it sends the location to Open-Meteo), and so is
+    /// following Dark Mode, which is a habit rather than a look.
     var look: RenderSettings {
         var s = self
-        s.showWeather = false; s.lowPower = false; s.meteorRate = 1
+        s.showWeather = false; s.followDarkMode = RenderSettings().followDarkMode; s.lowPower = false; s.meteorRate = 1
         return s
     }
 
     /// These settings with another look.
     func withLook(_ other: RenderSettings) -> RenderSettings {
         var s = other
-        s.showWeather = showWeather; s.lowPower = lowPower; s.meteorRate = meteorRate
+        s.showWeather = showWeather; s.followDarkMode = followDarkMode; s.lowPower = lowPower; s.meteorRate = meteorRate
         return s
     }
 

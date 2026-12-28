@@ -27,6 +27,13 @@ public struct GeoLocation: Codable, Equatable {
         self.timeZoneID = timeZoneID
     }
 
+    /// About 1 km: enough for the sky, and nothing more precise is ever stored.
+    var rounded: GeoLocation {
+        var g = self
+        g.latitudeDeg = (latitudeDeg * 100).rounded() / 100; g.longitudeDeg = (longitudeDeg * 100).rounded() / 100
+        return g
+    }
+
     public static let istanbul = GeoLocation(latitudeDeg: 41.0082, longitudeDeg: 28.9784,
                                              name: "İstanbul", timeZoneID: "Europe/Istanbul")
 }
@@ -127,8 +134,6 @@ public struct SkySnapshot {
 
 /// Key times for one local calendar day. nil = event does not happen that day (polar regions).
 public struct SunTimes {
-    public var astronomicalDawn: Date?
-    public var nauticalDawn: Date?
     public var civilDawn: Date?
     public var sunrise: Date?
     public var goldenHourMorningEnd: Date?   // sun reaches +6°
@@ -136,15 +141,12 @@ public struct SunTimes {
     public var goldenHourEveningStart: Date? // sun falls to +6°
     public var sunset: Date?
     public var civilDusk: Date?
-    public var nauticalDusk: Date?
-    public var astronomicalDusk: Date?
-    public init(astronomicalDawn: Date?, nauticalDawn: Date?, civilDawn: Date?, sunrise: Date?,
+    public init(civilDawn: Date?, sunrise: Date?,
                 goldenHourMorningEnd: Date?, solarNoon: Date, goldenHourEveningStart: Date?, sunset: Date?,
-                civilDusk: Date?, nauticalDusk: Date?, astronomicalDusk: Date?) {
-        self.astronomicalDawn = astronomicalDawn; self.nauticalDawn = nauticalDawn; self.civilDawn = civilDawn
+                civilDusk: Date?) {
+        self.civilDawn = civilDawn
         self.sunrise = sunrise; self.goldenHourMorningEnd = goldenHourMorningEnd; self.solarNoon = solarNoon
         self.goldenHourEveningStart = goldenHourEveningStart; self.sunset = sunset; self.civilDusk = civilDusk
-        self.nauticalDusk = nauticalDusk; self.astronomicalDusk = astronomicalDusk
     }
 }
 

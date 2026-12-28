@@ -399,6 +399,7 @@ private final class SynthPlayer {
     private var shouldRun = false
     private var configObserver: NSObjectProtocol?
     private var rebuildWork: DispatchWorkItem?
+    private var failures = 0
 
     init(targets: SynthTargets) {
         self.targets = targets
@@ -416,6 +417,7 @@ private final class SynthPlayer {
     func start() {
         queue.async { [self] in
             shouldRun = true
+            failures = 0
             if engine?.isRunning != true { build() }
         }
     }
@@ -428,7 +430,7 @@ private final class SynthPlayer {
     }
 
     /// One output change arrives as several notifications: rebuild once, with the new sample rate.
-    private func rebuildSoon() {
+    private func rebuildSoon(after delay: TimeInterval = 0.3) {
         guard shouldRun else { return }
         rebuildWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
@@ -436,7 +438,7 @@ private final class SynthPlayer {
             self.build()
         }
         rebuildWork = work
-        queue.asyncAfter(deadline: .now() + 0.3, execute: work)
+        queue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func tearDown() {
@@ -471,9 +473,13 @@ private final class SynthPlayer {
             engine.prepare()
             try engine.start()
             self.engine = engine
+            failures = 0
         } catch {
             NSLog("Gökyüzü: ses başlatılamadı: \(error.localizedDescription)")
             tearDown()
+            // Right after waking the output may not be ready yet.
+            failures += 1
+            if failures <= 3 { rebuildSoon(after: 2) }
         }
     }
 }
