@@ -91,8 +91,17 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
-echo "▸ İmza (ad-hoc)"
-codesign --force --deep -s - "$APP"
-codesign --verify --deep "$APP"
+# Hardened runtime: no other program can load code into the app or attach to it and use its permissions.
+# The entitlement is what automatic location needs under it.
+ENT="$(mktemp)"
+trap 'rm -rf "$TMP" "$ENT"' EXIT
+cat > "$ENT" <<ENTITLEMENTS
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>com.apple.security.personal-information.location</key><true/></dict></plist>
+ENTITLEMENTS
+echo "▸ İmza (ad-hoc, hardened runtime)"
+codesign --force --options runtime --entitlements "$ENT" -s - "$APP"
+codesign --verify --deep --strict "$APP"
 
 echo "✓ Hazır: $APP"

@@ -116,7 +116,7 @@ final class WeatherService: ObservableObject {
         ]
         guard let url = comps.url else { return }
         let id = fetchID
-        task = session.dataTask(with: url) { [weak self] data, response, error in
+        task = CappedFetch.start(URLRequest(url: url), in: session) { [weak self] data, response, error in
             let result = Self.result(data: data, response: response, error: error)
             DispatchQueue.main.async {
                 // A cancelled request, or one for a place left meanwhile, says nothing about now.
@@ -124,7 +124,6 @@ final class WeatherService: ObservableObject {
                 self.finish(result)
             }
         }
-        task?.resume()
     }
 
     private func cancelRequest() {
