@@ -181,7 +181,8 @@ final class WallpaperSync {
             // This Space may stand for another original than the picture was made for: same pixels, other name.
             picture = named(url, for: originalID(current) ?? active[screen.id], screen: screen)
         } else if let o = active[screen.id].flatMap({ loadOriginals()[$0] }), URL(string: o.url).map({ isSame(current, $0) }) ?? false {
-            picture = url
+            // `url` can be from before sync was last turned off, when another Space was open.
+            picture = named(url, for: active[screen.id], screen: screen)
         } else {
             return     // the user's own choice
         }

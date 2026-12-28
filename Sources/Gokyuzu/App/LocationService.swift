@@ -189,7 +189,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
                         .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
                         .joined(separator: ", ")
                     return PlaceResult(location: GeoLocation(latitudeDeg: c.latitude, longitudeDeg: c.longitude,
-                                                             name: name, timeZoneID: tzID),
+                                                             name: name, timeZoneID: tzID).rounded,
                                        detail: detail)
                 }
                 self.results = found
