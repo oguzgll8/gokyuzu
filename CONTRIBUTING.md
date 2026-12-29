@@ -20,6 +20,8 @@ Run a developer build with its own settings, so it never touches yours:
 GOKYUZU_SUITE=gokyuzu.dev build/Gokyuzu.app/Contents/MacOS/Gokyuzu
 ```
 
+Only the settings are separate. **Match wallpaper and lock screen** and **Open at login** still change your real Mac, and share files and the login item with an installed copy. Leave both off in a developer build unless you are testing them.
+
 - `Sources/Gokyuzu/Astro`: Sun, Moon, planets and the star catalogue
 - `Sources/Gokyuzu/Render`: the Metal sky renderer
 - `Sources/Gokyuzu/App`: menu bar panel, windows, settings, sound, location, weather, wallpaper
