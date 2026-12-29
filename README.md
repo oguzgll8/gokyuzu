@@ -1,97 +1,79 @@
 # Gökyüzü
 
-**Mac masaüstün için canlı gökyüzü.** Güneş bulunduğun yere, tarihe ve saate göre gerçek zamanlı ilerler. Şafak, altın saat, gün batımı ve mavi saat kendi renkleriyle gelir. Gece gerçek yıldız kataloğundan yıldızlar, evresiyle Ay, gezegenler ve Samanyolu çıkar. İstersen bulunduğun yerin anlık bulutları da gökyüzüne yansır. Ücretsiz ve açık kaynaktır, hesap ya da reklam yoktur.
+**A live sky for your Mac desktop.** The sun moves with your real location, date and time. Dawn, golden hour, sunset and blue hour come in their own colours. At night you get real stars, the Moon in its current phase, the planets and the Milky Way. Free and open source, with no account, no ads and no analytics.
 
-🎬 **Tanıtım videosu (35 sn):** [Gokyuzu-tanitim.mp4](../../releases/download/v1.1/Gokyuzu-tanitim.mp4)
+[Türkçe](README.tr.md) · [Download](../../releases/latest)
+
+![One day of sky, from dawn to night](docs/day.webp)
+
+*Gökyüzü* means "sky" in Turkish.
 
 <p align="center">
-  <img src="docs/gun-batimi.jpg" width="49%"> <img src="docs/gece.jpg" width="49%">
-  <img src="docs/safak-deniz.jpg" width="49%"> <img src="docs/sehir-gece.jpg" width="49%">
+  <img src="docs/gun-batimi.jpg" width="49%" alt="Sunset"> <img src="docs/gece.jpg" width="49%" alt="Night sky with stars">
+  <img src="docs/safak-deniz.jpg" width="49%" alt="Dawn over the sea"> <img src="docs/sehir-gece.jpg" width="49%" alt="City skyline at night">
 </p>
 
-## İndir ve kur (2 dakika)
+## What it does
 
-1. [Releases](../../releases/latest) sayfasından **Gokyuzu-x.y.zip** dosyasını indir ve çift tıklayıp aç.
-2. Çıkan **Gokyuzu** uygulamasını **Uygulamalar** klasörüne sürükle.
-3. **İlk açılış:** Uygulama Apple'ın ücretli geliştirici imzasını taşımadığı için macOS ilk seferde uyarı verir.
-   - **Sağ tık → Aç → Aç** de.
-   - macOS 15 ve üstünde bu seçenek çıkmazsa: **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasının altında "Gokyuzu engellendi" satırındaki **Yine de Aç** düğmesine bas.
-   - Ya da Terminal'de bir kez şunu çalıştır: `xattr -dr com.apple.quarantine /Applications/Gokyuzu.app`
-4. Menü çubuğunda bir güneş ya da ay simgesi belirir. Masaüstün artık gökyüzü. Paneli bu simgeye tıklayarak ya da uygulamayı Launchpad'den veya Spotlight'tan yeniden açarak getirebilirsin.
+- **Shows the real sky.** Sun, Moon with phase and earthshine, Mercury, Venus, Mars, Jupiter, Saturn, more than 5,000 stars, constellation lines and the Milky Way. Positions were checked against NASA JPL Horizons data.
+- **Brings in the weather, if you want.** Clouds, rain, snow and fog from current conditions at your location.
+- **Lets you move through time.** Drag the sun along its curve in the menu bar panel, play the whole day in a minute, or jump to another date, a solstice or an equinox.
+- **Lists what is coming up.** New and full moons, meteor showers, solstices and equinoxes, all calculated on your Mac. Click one to preview that sky.
+- **Fits your taste.** Four themes, five horizons (none, hills, mountains, sea, city), ready-made looks, and controls for daytime depth, star brightness and night dimming.
+- **Adds quiet sound, if you want.** Wind, crickets, waves and rain, generated in the app.
+- **Handles several displays.** One continuous panorama, or each display on its own.
+- **Saves a picture.** Export the current sky as a PNG.
+- **Goes easy on the battery.** By day it draws only when the sky changes. It stops while the display sleeps, the session is locked or the desktop is fully covered.
 
-Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalışır.
+The app is in English and Turkish.
 
-## Neler var
+## Install
 
-- **Gerçek gökyüzü:** Güneş, Ay (doğru evre, toprak ışığı), Merkür, Venüs, Mars, Jüpiter ve Satürn, 5.000'den fazla yıldız, takımyıldız çizgileri, Samanyolu, ara sıra kayan yıldız. Konumlar NASA JPL Horizons verileriyle karşılaştırılarak doğrulandı.
-- **Canlı hava (isteğe bağlı):** Alçak, orta ve yüksek bulutlar, yağmur, kar ve sis bulunduğun yerin anlık verisinden gelir. Panelde o anki durum ve son güncelleme saati yazar; veri alınamazsa nedeni görünür.
-- **Menü çubuğu paneli:**
-  - Günün güneş eğrisi var. Güneşi sürükleyerek başka bir saati önizleyebilirsin.
-  - **Şimdi** düğmesi gerçek zamana döner, **Günü oynat** bütün günü bir dakikada gösterir.
-  - Takvim düğmesiyle başka bir güne geçebilir, gündönümlerine ve ekinokslara tek tıkla atlayabilirsin.
-  - Sıradaki olaya kalan süre, gün uzunluğu, Ay evresi ve aydınlanma oranı görünür.
-  - Kamera düğmesi o anki gökyüzünü PNG olarak kaydeder; nereye kaydedileceğini sen seçersin.
-  - Simge günün evresine göre değişir; gece Ay'ın evresini gösterir.
-- **Hazır görünümler:** Sakin, Sinematik, Odak ve Pil dostu tek tıkla uygulanır, beğenmezsen **Geri al** var. Kendi görünümünü adıyla kaydedebilir, yeniden adlandırabilir ve silebilirsin. Hazır görünümler konuma, sese ve canlı havaya dokunmaz.
-- **Görünüm:** Dört tema (Doğal, Pastel, Canlı, Sade), beş ufuk (Yok, Tepeler, Dağlar, Deniz, Şehir), güneş parıltısı, yıldız parlaklığı ve gece karartma ayarı. Her ayar tek tıkla varsayılanına döner.
-- **Yaklaşan gök olayları:** Yeni ay, dolunay, meteor yağmurları, ekinokslar ve gündönümleri listelenir. Birine tıklayınca o anın gökyüzünü önizlersin. Hesap Mac'inde yapılır, internet gerekmez.
-- **Gündüz koyuluğu:** Gündüz gökyüzünü koyu, derin bir maviye çeker. Tepesi daha koyudur, kenarları hafifçe kararır, güneş parlak kalır. Gün batımına doğru etkisi kendiliğinden azalır, akşam renkleri bozulmaz.
-- **Süs bulutları:** Hava açıkken bile gökyüzüne ince, yavaş kayan yüksek bulutlar ekler. Gün batımında pembeleşir, gece kaybolur.
-- **Karanlık mod:** Bu seçenek açıkken Mac karanlık moddaysa gündüz göğü kendiliğinden koyulaşır.
-- **Ortam sesi:** Gündüz rüzgâr, gece cırcır böcekleri, deniz ufkunda dalgalar, canlı hava açıksa yağmur. Sesler uygulama içinde üretilir, ses dosyası yoktur.
-- **Birden çok ekran:** Ekranlar tek bir kesintisiz panorama olarak gösterilebilir. Her ekran ayrı ayrı açılıp kapatılabilir.
-- **Kilit ekranı (isteğe bağlı):** Gerçek duvar kâğıdını 10 dakikada bir gökyüzüyle eşitler. Kapatınca ya da uygulamadan çıkınca açık masaüstünde eski duvar kâğıdın geri gelir. Öteki masaüstlerinde (Spaces), uygulama açıkken oraya geçtiğinde gelir; uygulamayı silmeden önce bu ayarı kapatıp hepsini bir kez aç. Hareketli ya da dönüşümlü duvar kâğıdını Sistem Ayarları'ndan yeniden seçmen gerekir.
-- **Pil dostu:**
-  - Gündüz yalnızca gökyüzü değiştiğinde çizer.
-  - Gece yıldızlar parıldarken bile işlemci kullanımı ~%1–2'dir.
-  - Pilde ve Düşük Güç Modu'nda animasyonlar azalır.
-  - Akıcılığı sen seçersin: saniyede en çok 15, 30 ya da 60 kare.
-  - Ekran uyurken, oturum kilitliyken ya da masaüstü tamamen örtülüyken çizim durur.
-- **Türkçe ve İngilizce:** Dil sistemden gelir ya da panelden seçilir, değişiklik hemen uygulanır.
+Requires macOS 14 or later. Runs on Apple Silicon and Intel.
 
-## Gizlilik
+1. Download `Gokyuzu-….zip` from [Releases](../../releases/latest), open it and drag **Gokyuzu** to **Applications**.
+2. Open the app. macOS will refuse the first time, because the app is not registered with Apple's paid developer program. Click **Done**.
+3. Go to **System Settings › Privacy & Security**, find Gokyuzu near the bottom and click **Open Anyway**. On macOS 14, right-click the app and choose **Open** instead.
+4. A sun or moon appears in the menu bar. Click it to open the panel.
 
-- Hesap, reklam ve analitik yoktur.
-- Hesaplamalar Mac'inde yapılır ve ayarlar yalnızca Mac'inde saklanır.
-- **Konum:** İstersen otomatik konum izni verebilir, istersen şehir adıyla arayabilirsin. Varsayılan konum İstanbul'dur. Konum yalnızca Mac'inde, yaklaşık 1 km'ye yuvarlanmış olarak saklanır. Şehir adını bulmak için Apple'ın harita servisine otomatik konumda koordinatların, aramada yazdığın ad gönderilir.
-- **Canlı hava** açıksa yuvarlanmış koordinatların (yaklaşık 1 km) 20 dakikada bir [Open-Meteo](https://open-meteo.com)'ya gönderilir; her internet isteğinde olduğu gibi IP adresini de görür. Kapalıyken uygulama yalnızca konum adı ve şehir araması için Apple'ın harita servisine bağlanır.
+Each release page lists the SHA-256 of the zip. If you would rather not run a downloaded build, [build it yourself](#build-from-source).
 
-## Kaynaktan derleme
+## Privacy
 
-Xcode gerekmez, Command Line Tools yeterlidir (`xcode-select --install`).
+- Astronomy is calculated on your Mac, and settings stay there.
+- **Location** is optional. The default is Istanbul; you can search for a city or allow automatic location. It is stored on your Mac, rounded to about 1 km. To find place names, Apple's map service receives your coordinates (automatic location) or the name you typed (search).
+- **Live weather**, when on, sends the rounded coordinates to [Open-Meteo](https://open-meteo.com) every 20 minutes. Like any web request, this shows them your IP address.
+
+## Known limits
+
+- **Lock screen sync** (off by default) changes your real wallpaper and restores it when you turn it off or quit. Turn it off before you delete the app, and open each of your Spaces once so all of them are restored. Dynamic or rotating wallpapers must be chosen again in System Settings.
+- Use with more than one display has had little testing. Reports are welcome.
+
+## Build from source
+
+You need the Command Line Tools, not Xcode.
 
 ```sh
 git clone https://github.com/oguzgll8/gokyuzu.git
 cd gokyuzu
-scripts/build.sh      # build/Gokyuzu.app (Apple Silicon + Intel, simge dahil, ad-hoc imzalı)
-scripts/install.sh    # derler, ~/Applications'a (ev klasörü) kopyalar ve açar
-scripts/package.sh    # dist/Gokyuzu-<sürüm>.zip (paylaşmak için)
+scripts/build.sh      # build/Gokyuzu.app
+scripts/install.sh    # builds, copies to ~/Applications and opens it
+scripts/package.sh    # dist/Gokyuzu-<version>.zip
 ```
 
-`build.sh` derleyiciyi doğrudan (`swiftc`) çağırır. Bazı Command Line Tools kurulumlarında varsayılan SDK derleyiciden yeni olur; MacOSX15.5 SDK'sı kuruluysa betik onu seçer.
-
-Arayüzü açmadan tek bir kare çizmek için:
+Draw a single frame without opening the app:
 
 ```sh
-build/Gokyuzu.app/Contents/MacOS/Gokyuzu --render-png gok.png --date 2026-06-21T20:15:00+03:00 --width 2880 --height 1800
+build/Gokyuzu.app/Contents/MacOS/Gokyuzu --render-png sky.png --date 2026-06-21T20:15:00+03:00 --width 2880 --height 1800
 ```
 
-### Proje yapısı
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? See [SECURITY.md](SECURITY.md).
 
-```
-Sources/Gokyuzu/
-  Shared/Contracts.swift   modüller arası ortak tipler
-  Astro/                   astronomi motoru (Güneş, Ay, gezegenler) ve yıldız kataloğu
-  Render/                  Metal gökyüzü çizici (atmosfer, yıldızlar, Ay, bulutlar, ufuklar)
-  App/                     menü çubuğu, pencereler, ayarlar, ses, konum, hava, duvar kâğıdı
-scripts/                   build.sh, install.sh, package.sh
-```
+## Credits
 
-## Teşekkürler
+- Star catalogue and constellation lines from [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn (BSD-3). The license text is in [THIRD-PARTY.txt](THIRD-PARTY.txt) and inside the app.
+- Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
 
-- Yıldız kataloğu ve takımyıldız çizgileri: [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn (BSD-3). Metni [THIRD-PARTY.txt](THIRD-PARTY.txt) dosyasında ve uygulamanın içinde.
-- Hava verisi: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+## License
 
-## Lisans
-
-MIT. Ayrıntılar için [LICENSE](LICENSE) dosyasına bak.
+[MIT](LICENSE)
