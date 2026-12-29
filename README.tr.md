@@ -6,7 +6,7 @@
 
 ![Şafaktan geceye bir günün gökyüzü](docs/day.webp)
 
-🎬 **Tanıtım videosu (35 sn):** [Gokyuzu-tanitim.mp4](../../releases/download/v1.1/Gokyuzu-tanitim.mp4)
+🎬 **Tanıtım videosu (30 sn):** [Gokyuzu-tanitim.mp4](../../releases/download/v1.1/Gokyuzu-tanitim.mp4)
 
 <p align="center">
   <img src="docs/gun-batimi.jpg" width="49%"> <img src="docs/gece.jpg" width="49%">
