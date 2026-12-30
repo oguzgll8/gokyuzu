@@ -4,11 +4,9 @@
 
 [English](README.md) · [İndir](../../releases/latest)
 
-[![30 saniyelik tanıtım videosu](docs/tour.jpg)](docs/realsky-tour.mp4)
+![30 saniyelik tanıtım: günün gökyüzü, yıldızlar, menü paneli, ufuklar ve hava](docs/tour.webp)
 
-*30 saniyelik tanıtımı izlemek için tıkla.*
-
-![Şafaktan geceye bir günün gökyüzü](docs/day.webp)
+*[Tanıtımı tam kalitede indir](../../releases/latest/download/realsky-tour.mp4) (MP4, 9 MB)*
 
 <p align="center">
   <img src="docs/gun-batimi.jpg" width="49%"> <img src="docs/gece.jpg" width="49%">

@@ -4,11 +4,9 @@
 
 [Türkçe](README.tr.md) · [Download](../../releases/latest)
 
-[![Watch the 30-second tour](docs/tour.jpg)](docs/realsky-tour.mp4)
+![30-second tour: a day of sky, stars, the menu bar panel, horizons and weather](docs/tour.webp)
 
-*Click to watch the 30-second tour.*
-
-![One day of sky, from dawn to night](docs/day.webp)
+*[Download the tour in full quality](../../releases/latest/download/realsky-tour.mp4) (MP4, 9 MB)*
 
 Realsky used to be called *Gökyüzü* ("sky" in Turkish). The settings of the old app carry over: quit it, delete it and put Realsky in its place. If it opened at login, switch that on again.
 
