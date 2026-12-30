@@ -195,7 +195,7 @@ struct SkyTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 7) {
-                SectionTitle(L("Realskynde görünenler", "Show in the sky"))
+                SectionTitle(L("Gökyüzünde görünenler", "Show in the sky"))
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                     ToggleChip(symbol: "sparkles", title: L("Yıldızlar", "Stars"), isOn: $settings.render.showStars)
                     ToggleChip(symbol: "sparkle", title: L("Parıldama", "Twinkling"), isOn: $settings.render.twinkle)
