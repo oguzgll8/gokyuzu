@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gökyüzü — release build → build/Gokyuzu.app (ad-hoc signed). DEV=1 adds the test hooks (#if DEV).
+# Realsky — release build → build/Realsky.app (ad-hoc signed). DEV=1 adds the test hooks (#if DEV).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,30 +9,30 @@ cd "$ROOT"
 PINNED_SDK="/Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk"
 if [[ -z "${SDKROOT:-}" && -d "$PINNED_SDK" ]]; then export SDKROOT="$PINNED_SDK"; fi
 
-VERSION="1.3.1"
-BUILD_NUMBER="7"
-APP="$ROOT/build/Gokyuzu.app"
+VERSION="1.4"
+BUILD_NUMBER="8"
+APP="$ROOT/build/Realsky.app"
 
 # Compile with swiftc directly (SwiftPM in some Command Line Tools installs is broken),
 # once per architecture, then merge into one universal binary (Apple Silicon + Intel).
 mkdir -p "$ROOT/build"
 SOURCES=()
-while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$ROOT/Sources/Gokyuzu" -name '*.swift' | sort)
+while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$ROOT/Sources/Realsky" -name '*.swift' | sort)
 FLAGS=(-O)
 if [[ "${DEV:-}" == "1" ]]; then FLAGS+=(-D DEV); fi
 for arch in arm64 x86_64; do
     echo "▸ swiftc ($arch)"
-    swiftc "${FLAGS[@]}" -swift-version 5 -module-name Gokyuzu -target "$arch-apple-macos14.0" \
-        "${SOURCES[@]}" -o "$ROOT/build/Gokyuzu-$arch"
+    swiftc "${FLAGS[@]}" -swift-version 5 -module-name Realsky -target "$arch-apple-macos14.0" \
+        "${SOURCES[@]}" -o "$ROOT/build/Realsky-$arch"
 done
-BIN="$ROOT/build/Gokyuzu"
-lipo -create "$ROOT/build/Gokyuzu-arm64" "$ROOT/build/Gokyuzu-x86_64" -output "$BIN"
-rm -f "$ROOT/build/Gokyuzu-arm64" "$ROOT/build/Gokyuzu-x86_64"
+BIN="$ROOT/build/Realsky"
+lipo -create "$ROOT/build/Realsky-arm64" "$ROOT/build/Realsky-x86_64" -output "$BIN"
+rm -f "$ROOT/build/Realsky-arm64" "$ROOT/build/Realsky-x86_64"
 
 echo "▸ Paket: $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Gokyuzu"
+cp "$BIN" "$APP/Contents/MacOS/Realsky"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -40,13 +40,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>com.gokyuzu.app</string>
+    <string>com.gokyuzu.app</string> <!-- the app's old name; changing it would lose settings and permissions -->
     <key>CFBundleName</key>
-    <string>Gokyuzu</string>
+    <string>Realsky</string>
     <key>CFBundleDisplayName</key>
-    <string>Gökyüzü</string>
+    <string>Realsky</string>
     <key>CFBundleExecutable</key>
-    <string>Gokyuzu</string>
+    <string>Realsky</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleIconFile</key>
@@ -68,11 +68,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider. / Gökyüzü uses your location to place the sun and the moon. It is stored on this Mac; Apple gets it to find the city name and, if live weather is on, Open-Meteo gets an approximate one.</string>
+    <string>Realsky, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider. / Realsky uses your location to place the sun and the moon. It is stored on this Mac; Apple gets it to find the city name and, if live weather is on, Open-Meteo gets an approximate one.</string>
     <key>NSLocationUsageDescription</key>
-    <string>Gökyüzü, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider. / Gökyüzü uses your location to place the sun and the moon. It is stored on this Mac; Apple gets it to find the city name and, if live weather is on, Open-Meteo gets an approximate one.</string>
+    <string>Realsky, güneşin ve ayın yerini hesaplamak için konumunu kullanır. Konum bu Mac'te saklanır; şehir adını bulmak için Apple'a, canlı hava açıksa yaklaşık konum Open-Meteo'ya gider. / Realsky uses your location to place the sun and the moon. It is stored on this Mac; Apple gets it to find the city name and, if live weather is on, Open-Meteo gets an approximate one.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Gökyüzü</string>
+    <string>Realsky</string>
 </dict>
 </plist>
 PLIST

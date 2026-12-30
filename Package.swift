@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Gokyuzu",
+    name: "Realsky",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "Gokyuzu",
-            path: "Sources/Gokyuzu",
+            name: "Realsky",
+            path: "Sources/Realsky",
         )
     ]
 )

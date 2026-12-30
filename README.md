@@ -1,12 +1,16 @@
-# Gökyüzü
+# Realsky
 
 **A live sky for your Mac desktop.** The sun moves with your real location, date and time. Dawn, golden hour, sunset and blue hour come in their own colours. At night you get real stars, the Moon in its current phase, the planets and the Milky Way. Free and open source, with no account, no ads and no analytics.
 
 [Türkçe](README.tr.md) · [Download](../../releases/latest)
 
+[![Watch the 30-second tour](docs/tour.jpg)](docs/realsky-tour.mp4)
+
+*Click to watch the 30-second tour.*
+
 ![One day of sky, from dawn to night](docs/day.webp)
 
-*Gökyüzü* means "sky" in Turkish.
+Realsky used to be called *Gökyüzü* ("sky" in Turkish). The settings of the old app carry over: quit it, delete it and put Realsky in its place. If it opened at login, switch that on again.
 
 <p align="center">
   <img src="docs/gun-batimi.jpg" width="49%" alt="Sunset"> <img src="docs/gece.jpg" width="49%" alt="Night sky with stars">
@@ -31,9 +35,9 @@ The app is in English and Turkish.
 
 Requires macOS 14 or later. Runs on Apple Silicon and Intel.
 
-1. Download `Gokyuzu-….zip` from [Releases](../../releases/latest), open it and drag **Gokyuzu** to **Applications**.
+1. Download `Realsky-….zip` from [Releases](../../releases/latest), open it and drag **Realsky** to **Applications**.
 2. Open the app. macOS will refuse the first time, because the app is not registered with Apple's paid developer program. Click **Done**.
-3. Go to **System Settings › Privacy & Security**, find Gokyuzu near the bottom and click **Open Anyway**. On macOS 14, right-click the app and choose **Open** instead.
+3. Go to **System Settings › Privacy & Security**, find Realsky near the bottom and click **Open Anyway**. On macOS 14, right-click the app and choose **Open** instead.
 4. A sun or moon appears in the menu bar. Click it to open the panel.
 
 Each release page lists the SHA-256 of the zip. If you would rather not run a downloaded build, [build it yourself](#build-from-source).
@@ -54,17 +58,17 @@ Each release page lists the SHA-256 of the zip. If you would rather not run a do
 You need the Command Line Tools, not Xcode.
 
 ```sh
-git clone https://github.com/oguzgll8/gokyuzu.git
-cd gokyuzu
-scripts/build.sh      # build/Gokyuzu.app
+git clone https://github.com/oguzgll8/realsky.git
+cd realsky
+scripts/build.sh      # build/Realsky.app
 scripts/install.sh    # builds, copies to ~/Applications and opens it
-scripts/package.sh    # dist/Gokyuzu-<version>.zip
+scripts/package.sh    # dist/Realsky-<version>.zip
 ```
 
 Draw a single frame without opening the app:
 
 ```sh
-build/Gokyuzu.app/Contents/MacOS/Gokyuzu --render-png sky.png --date 2026-06-21T20:15:00+03:00 --width 2880 --height 1800
+build/Realsky.app/Contents/MacOS/Realsky --render-png sky.png --date 2026-06-21T20:15:00+03:00 --width 2880 --height 1800
 ```
 
 Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? See [SECURITY.md](SECURITY.md).

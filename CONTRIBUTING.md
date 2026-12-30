@@ -2,7 +2,7 @@
 
 Issues and pull requests are welcome, in English or Turkish. (Türkçe yazabilirsin.)
 
-- **Bugs:** open an issue with your macOS version, Mac model, Gökyüzü version and the steps that cause it. For a wrong sun, moon or star position, add the date, time and city.
+- **Bugs:** open an issue with your macOS version, Mac model, Realsky version and the steps that cause it. For a wrong sun, moon or star position, add the date, time and city.
 - **Larger changes:** open an issue first, so we can agree on the approach before you write code.
 
 ## Working on the code
@@ -17,14 +17,16 @@ DEV=1 scripts/build.sh    # developer build in build/
 Run a developer build with its own settings, so it never touches yours:
 
 ```bash
-GOKYUZU_SUITE=gokyuzu.dev build/Gokyuzu.app/Contents/MacOS/Gokyuzu
+GOKYUZU_SUITE=gokyuzu.dev build/Realsky.app/Contents/MacOS/Realsky
 ```
 
 Only the settings are separate. **Match wallpaper and lock screen** and **Open at login** still change your real Mac, and share files and the login item with an installed copy. Leave both off in a developer build unless you are testing them.
 
-- `Sources/Gokyuzu/Astro`: Sun, Moon, planets and the star catalogue
-- `Sources/Gokyuzu/Render`: the Metal sky renderer
-- `Sources/Gokyuzu/App`: menu bar panel, windows, settings, sound, location, weather, wallpaper
+The app used to be called Gökyüzü, so the bundle id and the `GOKYUZU_*` test variables still carry that name.
+
+- `Sources/Realsky/Astro`: Sun, Moon, planets and the star catalogue
+- `Sources/Realsky/Render`: the Metal sky renderer
+- `Sources/Realsky/App`: menu bar panel, windows, settings, sound, location, weather, wallpaper
 
 ## Ground rules
 

@@ -1,8 +1,12 @@
-# Gökyüzü
+# Realsky
 
 **Mac masaüstün için canlı gökyüzü.** Güneş bulunduğun yere, tarihe ve saate göre gerçek zamanlı ilerler. Şafak, altın saat, gün batımı ve mavi saat kendi renkleriyle gelir. Gece gerçek yıldız kataloğundan yıldızlar, evresiyle Ay, gezegenler ve Samanyolu çıkar. İstersen bulunduğun yerin anlık bulutları da gökyüzüne yansır. Ücretsiz ve açık kaynaktır, hesap ya da reklam yoktur.
 
 [English](README.md) · [İndir](../../releases/latest)
+
+[![30 saniyelik tanıtım videosu](docs/tour.jpg)](docs/realsky-tour.mp4)
+
+*30 saniyelik tanıtımı izlemek için tıkla.*
 
 ![Şafaktan geceye bir günün gökyüzü](docs/day.webp)
 
@@ -11,14 +15,16 @@
   <img src="docs/safak-deniz.jpg" width="49%"> <img src="docs/sehir-gece.jpg" width="49%">
 </p>
 
+Eski adı *Gökyüzü*. Ayarların aynen geçer: eski uygulamadan çık, onu sil, yerine Realsky'ı koy. Oturum açılışında başlıyorduysa bu ayarı yeniden aç.
+
 ## İndir ve kur (2 dakika)
 
-1. [Releases](../../releases/latest) sayfasından **Gokyuzu-x.y.zip** dosyasını indir ve çift tıklayıp aç.
-2. Çıkan **Gokyuzu** uygulamasını **Uygulamalar** klasörüne sürükle.
+1. [Releases](../../releases/latest) sayfasından **Realsky-x.y.zip** dosyasını indir ve çift tıklayıp aç.
+2. Çıkan **Realsky** uygulamasını **Uygulamalar** klasörüne sürükle.
 3. **İlk açılış:** Uygulama Apple'ın ücretli geliştirici imzasını taşımadığı için macOS ilk seferde uyarı verir.
    - **Sağ tık → Aç → Aç** de.
-   - macOS 15 ve üstünde bu seçenek çıkmazsa: **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasının altında "Gokyuzu engellendi" satırındaki **Yine de Aç** düğmesine bas.
-   - Ya da Terminal'de bir kez şunu çalıştır: `xattr -dr com.apple.quarantine /Applications/Gokyuzu.app`
+   - macOS 15 ve üstünde bu seçenek çıkmazsa: **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasının altında "Realsky engellendi" satırındaki **Yine de Aç** düğmesine bas.
+   - Ya da Terminal'de bir kez şunu çalıştır: `xattr -dr com.apple.quarantine /Applications/Realsky.app`
 4. Menü çubuğunda bir güneş ya da ay simgesi belirir. Masaüstün artık gökyüzü. Paneli bu simgeye tıklayarak ya da uygulamayı Launchpad'den veya Spotlight'tan yeniden açarak getirebilirsin.
 
 Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalışır.
@@ -63,11 +69,11 @@ Gereken: macOS 14 (Sonoma) veya üstü. Apple Silicon ve Intel Mac'lerde çalı�
 Xcode gerekmez, Command Line Tools yeterlidir (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/oguzgll8/gokyuzu.git
-cd gokyuzu
-scripts/build.sh      # build/Gokyuzu.app (Apple Silicon + Intel, simge dahil, ad-hoc imzalı)
+git clone https://github.com/oguzgll8/realsky.git
+cd realsky
+scripts/build.sh      # build/Realsky.app (Apple Silicon + Intel, simge dahil, ad-hoc imzalı)
 scripts/install.sh    # derler, ~/Applications'a (ev klasörü) kopyalar ve açar
-scripts/package.sh    # dist/Gokyuzu-<sürüm>.zip (paylaşmak için)
+scripts/package.sh    # dist/Realsky-<sürüm>.zip (paylaşmak için)
 ```
 
 `build.sh` derleyiciyi doğrudan (`swiftc`) çağırır. Bazı Command Line Tools kurulumlarında varsayılan SDK derleyiciden yeni olur; MacOSX15.5 SDK'sı kuruluysa betik onu seçer.
@@ -75,13 +81,13 @@ scripts/package.sh    # dist/Gokyuzu-<sürüm>.zip (paylaşmak için)
 Arayüzü açmadan tek bir kare çizmek için:
 
 ```sh
-build/Gokyuzu.app/Contents/MacOS/Gokyuzu --render-png gok.png --date 2026-06-21T20:15:00+03:00 --width 2880 --height 1800
+build/Realsky.app/Contents/MacOS/Realsky --render-png gok.png --date 2026-06-21T20:15:00+03:00 --width 2880 --height 1800
 ```
 
 ### Proje yapısı
 
 ```
-Sources/Gokyuzu/
+Sources/Realsky/
   Shared/Contracts.swift   modüller arası ortak tipler
   Astro/                   astronomi motoru (Güneş, Ay, gezegenler) ve yıldız kataloğu
   Render/                  Metal gökyüzü çizici (atmosfer, yıldızlar, Ay, bulutlar, ufuklar)
